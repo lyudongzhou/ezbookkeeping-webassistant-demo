@@ -55,5 +55,7 @@
         "read"
       ]
     }
-  ]
+  ],
+  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
+  "_sig": "ed25519:ezbookkeeping-dev:I9YnmwUNAlX++nmxQei+a4q1ewuTVt6sOl77b1gQpbhPl6rRWQHznWCUFE4Nt3GVS9/s8g7ENsBZ3hrHQ5C0Bw=="
 }

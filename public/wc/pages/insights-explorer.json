@@ -122,5 +122,7 @@
         "confirm"
       ]
     }
-  ]
+  ],
+  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
+  "_sig": "ed25519:ezbookkeeping-dev:CZvqtNCn2RHm1XZveMsvu+0YsNTz99mtCR27+qWVwKWLRVQ872r0I0SgEOlk29ciZKT+8L2kzJDuKdo1hHsXCQ=="
 }
