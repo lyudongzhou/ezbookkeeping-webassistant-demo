@@ -164,6 +164,7 @@ ezbookkeeping
 # WebAssistant analyzer local cache & local signing keys
 .analyze-cache.json
 .wa-keys/
+/deploy/data/
 
 # Other directories
 /data/

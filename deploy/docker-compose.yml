@@ -1,0 +1,30 @@
+services:
+  ezbookkeeping:
+    image: mayswind/ezbookkeeping:latest-snapshot
+    container_name: ezbookkeeping-demo-backend
+    restart: unless-stopped
+    environment:
+      - EBK_GLOBAL_MODE=production
+      - EBK_SECURITY_SECRET_KEY=${EBK_SECURITY_SECRET_KEY:-change-me-to-a-long-random-secret-key}
+      - EBK_USER_ENABLE_REGISTER=false
+      - EBK_USER_ENABLE_FORGET_PASSWORD=false
+      - EBK_SECURITY_ENABLE_API_TOKEN=true
+      - EBK_DATABASE_TYPE=sqlite3
+      - EBK_DATABASE_DB_PATH=/ezbookkeeping/data/ezbookkeeping.db
+    volumes:
+      - ./data:/ezbookkeeping/data
+      - ../dist:/ezbookkeeping/public:ro
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: ezbookkeeping-demo-nginx
+    restart: unless-stopped
+    ports:
+      - "${DEMO_HTTP_PORT:-8088}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../dist:/usr/share/nginx/html:ro
+    depends_on:
+      - ezbookkeeping

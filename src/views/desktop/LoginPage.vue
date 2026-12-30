@@ -146,6 +146,33 @@
                                         </v-btn>
                                     </v-col>
 
+                                    <v-col cols="12" v-if="showDemoAccountCard && isInternalAuthEnabled() && !show2faInput" class="pt-0">
+                                        <div class="demo-account-banner">
+                                            <div class="demo-account-header">
+                                                <span class="demo-account-badge">✦ 公共体验账号</span>
+                                                <span class="demo-account-reset-tip">数据定时重置 · 请勿填写真实隐私</span>
+                                            </div>
+                                            <div class="demo-account-creds">
+                                                <span>用户名：<code>{{ demoUsername }}</code></span>
+                                                <span>密码：<code>{{ demoPassword }}</code></span>
+                                            </div>
+                                            <div class="demo-account-actions">
+                                                <v-btn
+                                                    size="small"
+                                                    color="primary"
+                                                    variant="tonal"
+                                                    :disabled="loggingInByPassword || loggingInByOAuth2 || verifying"
+                                                    @click="loginWithDemoAccount"
+                                                >
+                                                    ⚡ 一键体验 Demo
+                                                </v-btn>
+                                                <a class="demo-mode-link" :href="isAiEntry ? './desktop.html' : './ai.html'">
+                                                    {{ isAiEntry ? '切到温和版 ↗' : '体验 AI 颠覆版 ↗' }}
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </v-col>
+
                                     <v-col cols="12" class="auth-links text-body-large" v-if="!isInternalAuthEnabled()">
                                         <div class="text-center">
                                             <a href="javascript:void(0);"
@@ -351,4 +378,80 @@ function verify(): void {
 }
 
 oauth2ClientSessionId.value = generateRandomUUID();
+const demoUsername: string = import.meta.env['VITE_DEMO_USERNAME'] || 'demo';
+const demoPassword: string = import.meta.env['VITE_DEMO_PASSWORD'] || 'demo1234';
+const showDemoAccountCard: boolean = import.meta.env['VITE_SHOW_DEMO_ACCOUNT'] !== 'false';
+const isAiEntry: boolean = typeof window !== 'undefined' && window.location.pathname.endsWith('/ai.html');
+
+function loginWithDemoAccount(): void {
+    username.value = demoUsername;
+    password.value = demoPassword;
+    tempToken.value = '';
+    nextTick(() => {
+        login();
+    });
+}
 </script>
+
+<style scoped>
+.demo-account-banner {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px dashed rgba(var(--v-theme-primary), 0.45);
+    background: rgba(var(--v-theme-primary), 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.demo-account-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.demo-account-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgb(var(--v-theme-primary));
+}
+
+.demo-account-reset-tip {
+    font-size: 11px;
+    opacity: 0.72;
+}
+
+.demo-account-creds {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+}
+
+.demo-account-creds code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(128, 128, 128, 0.16);
+    font-weight: 600;
+}
+
+.demo-account-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.demo-mode-link {
+    font-size: 12px;
+    color: rgb(var(--v-theme-primary));
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.demo-mode-link:hover {
+    text-decoration: underline;
+}
+</style>
