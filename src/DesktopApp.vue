@@ -24,6 +24,11 @@
     <div v-if="showWebAssistant" :class="isDarkTheme ? 'wa-theme-dark' : 'wa-theme-light'">
         <OverlayHost :dark="isDarkTheme" />
 
+        <div
+            class="wa-dock-window-wrap"
+            :style="{ zIndex: overlayStore.assistantZIndex.value }"
+            @pointerdown.capture="overlayStore.bringAssistantToFront()"
+        >
         <HostAssistantDock
             :create-runtime="createRuntime"
             :services="assistantServices"
@@ -65,6 +70,7 @@
                 </div>
             </template>
         </HostAssistantDock>
+        </div>
     </div>
 </template>
 
@@ -418,6 +424,12 @@ if (isProduction()) {
     --wa-text: #e1def5;
     --wa-radius-lg: 16px;
     --wa-dock-width: 420px;
+}
+
+.wa-dock-window-wrap {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
 }
 
 .wa-focus-bar {

@@ -54,8 +54,27 @@ export function listRegisteredOverlayTypes(): string[] {
 
 const overlays = reactive<OverlayInstance[]>([]);
 const focusId = ref<string | null>(null);
-let zCounter = 2400;
+const assistantZIndex = ref<number>(1201);
+let zCounter = 1201;
 let idSeq = 1;
+
+function nextWindowZIndex(): number {
+    // Keep all windows in 1200..2200 so Vuetify menus/dialogs (2400+) and taskbar (3000) always stay above
+    if (zCounter >= 2200) {
+        const ordered = [...overlays].sort((a, b) => a.zIndex - b.zIndex);
+        let base = 1201;
+        for (const item of ordered) {
+            item.zIndex = base++;
+        }
+        assistantZIndex.value = base++;
+        zCounter = base;
+    }
+    return ++zCounter;
+}
+
+export function bringAssistantToFront(): void {
+    assistantZIndex.value = nextWindowZIndex();
+}
 
 const DEFAULT_TITLES: Record<string, string> = {
     'tx-detail': '交易详情',
@@ -140,7 +159,7 @@ export function openOverlay(options: OpenOverlayOptions) {
             Object.assign(existing.state, options.state);
         }
         existing.minimized = false;
-        existing.zIndex = ++zCounter;
+        existing.zIndex = nextWindowZIndex();
         focusId.value = existing.id;
         reportActiveMcpTree();
         return {
@@ -165,7 +184,7 @@ export function openOverlay(options: OpenOverlayOptions) {
         state: reactive({ ...(options.state || {}) }),
         minimized: false,
         maximized: false,
-        zIndex: ++zCounter,
+        zIndex: nextWindowZIndex(),
         x: pos.x,
         y: pos.y,
         width,
@@ -214,7 +233,7 @@ export function updateOverlay(idOrFocus: string | undefined, patch: Record<strin
         target.title = title;
     }
     target.minimized = false;
-    target.zIndex = ++zCounter;
+    target.zIndex = nextWindowZIndex();
     focusId.value = target.id;
     reportActiveMcpTree();
 
@@ -275,7 +294,7 @@ export function focusOverlay(id: string): boolean {
         return false;
     }
     target.minimized = false;
-    target.zIndex = ++zCounter;
+    target.zIndex = nextWindowZIndex();
     focusId.value = target.id;
     reportActiveMcpTree();
     return true;
@@ -291,7 +310,7 @@ export function toggleMinimizeOverlay(id: string): void {
             .sort((a, b) => b.zIndex - a.zIndex)[0] || null;
         focusId.value = nextTop ? nextTop.id : null;
     } else if (!target.minimized) {
-        target.zIndex = ++zCounter;
+        target.zIndex = nextWindowZIndex();
         focusId.value = id;
     }
     reportActiveMcpTree();
@@ -302,7 +321,7 @@ export function toggleMaximizeOverlay(id: string): void {
     if (!target) return;
     target.maximized = !target.maximized;
     target.minimized = false;
-    target.zIndex = ++zCounter;
+    target.zIndex = nextWindowZIndex();
     focusId.value = id;
     reportActiveMcpTree();
 }
@@ -322,6 +341,8 @@ export function useOverlayStore() {
     return {
         overlays,
         focusId,
+        assistantZIndex,
+        bringAssistantToFront,
         openOverlay,
         updateOverlay,
         closeOverlay,

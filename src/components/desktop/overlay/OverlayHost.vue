@@ -117,9 +117,7 @@ function windowStyle(ov: OverlayInstance): Record<string, string | number> {
 }
 
 function onWindowPointerDown(id: string): void {
-    if (focusId.value !== id) {
-        focusOverlay(id);
-    }
+    focusOverlay(id);
 }
 
 let draggingId: string | null = null;
@@ -162,7 +160,6 @@ onBeforeUnmount(() => {
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 2350;
 }
 
 .ov-theme-dark {
@@ -211,7 +208,7 @@ onBeforeUnmount(() => {
 }
 
 .ov-window.is-maximized {
-    inset: 68px 24px 86px 24px !important;
+    inset: 68px 24px 96px 24px !important;
     width: auto !important;
     max-width: none;
     max-height: none;
@@ -330,7 +327,7 @@ onBeforeUnmount(() => {
     flex-wrap: wrap;
     gap: 8px;
     pointer-events: auto;
-    z-index: 2390;
+    z-index: 3010;
 }
 
 .ov-min-pill {

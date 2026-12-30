@@ -110,10 +110,19 @@
             </div>
         </div>
 
-        <!-- Centered Glassmorphic Spotlight Overlay (⌘K) -->
+        <!-- Floating AI Command Window (⌘K) - participates in OS-like click-to-front window layering -->
         <transition name="ai-spotlight-fade">
-            <div v-if="showAIWorkspace && overlayOpen" class="ai-spotlight-backdrop" @click.self="closeOverlay">
-                <div class="ai-spotlight-modal" role="dialog" aria-label="ezBookkeeping AI 指令台">
+            <div
+                v-if="showAIWorkspace && overlayOpen"
+                class="ai-spotlight-backdrop"
+                :style="{ zIndex: overlayStore.assistantZIndex.value }"
+            >
+                <div
+                    class="ai-spotlight-modal"
+                    role="dialog"
+                    aria-label="ezBookkeeping AI 指令台"
+                    @pointerdown.capture="overlayStore.bringAssistantToFront()"
+                >
                     <div class="ai-spotlight-header">
                         <div class="ai-spotlight-tabs">
                             <button
@@ -526,6 +535,7 @@ function openOverlay(tab?: SpotlightTab): void {
         activeOverlayTab.value = tab;
     }
     overlayOpen.value = true;
+    overlayStore.bringAssistantToFront();
 }
 
 function closeOverlay(): void {
@@ -795,7 +805,7 @@ if (isUserLogined() && (!settingsStore.appSettings.applicationLock || isUserUnlo
     display: flex;
     align-items: center;
     justify-content: space-between;
-    z-index: 950;
+    z-index: 3000;
     background: linear-gradient(180deg, var(--ai-surface) 0%, transparent 100%);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -989,7 +999,7 @@ if (isUserLogined() && (!settingsStore.appSettings.applicationLock || isUserUnlo
     left: 50%;
     bottom: 18px;
     transform: translateX(-50%);
-    z-index: 980;
+    z-index: 3000;
     max-width: calc(100vw - 24px);
 }
 
@@ -1112,23 +1122,22 @@ if (isUserLogined() && (!settingsStore.appSettings.applicationLock || isUserUnlo
     cursor: pointer;
 }
 
-/* ===== Centered Glassmorphic Spotlight Overlay (⌘K) ===== */
+/* ===== Floating AI Command Window (⌘K) ===== */
 .ai-spotlight-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 2000;
-    background: rgba(4, 7, 15, 0.58);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    pointer-events: none;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 72px 20px 96px;
 }
 
 .ai-spotlight-modal {
+    pointer-events: auto;
     width: min(820px, 94vw);
-    height: min(680px, 84vh);
+    height: min(680px, 80vh);
     display: flex;
     flex-direction: column;
     border-radius: 22px;
