@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 定期/周期性交易管理页面：支持查看已配置的周期性自动记账任务，打开新增定期交易弹窗并预填收支类型、金额和备注（仅预填，由人工配置周期后点击保存） -->
     <v-row class="match-height">
         <v-col cols="12">
             <v-card>
@@ -497,6 +498,73 @@ function onMove(event: { moved?: { element: { id: string } } }): void {
 }
 
 reload();
+
+/**
+ * 打开原生新增定期交易弹窗并预填参数（仅预填表单，绝不自动提交，由人工核对频率和账户后点击保存）
+ * @param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 3000）；comment 备注说明（如 房租、宽带费）
+ */
+function openAddScheduleDialog(preset: {
+    type?: 'expense' | 'income' | 'transfer';
+    amount?: number;
+    comment?: string;
+}) {
+    const typeMap: Record<string, number> = {
+        income: 2,
+        expense: 3,
+        transfer: 4
+    };
+    const resolvedType = preset.type ? typeMap[preset.type] : 3;
+    const amountCents = typeof preset.amount === 'number' && !Number.isNaN(preset.amount)
+        ? Math.round(preset.amount * 100)
+        : undefined;
+
+    editDialog.value?.open({
+        templateType: TemplateType.Schedule.type,
+        type: resolvedType,
+        amount: amountCents,
+        comment: preset.comment || ''
+    }).then(result => {
+        if (result && result.message) {
+            desktopPageStore.addToast(result.message);
+            reload();
+        }
+    }).catch(error => {
+        if (error && !error.processed) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false,
+        prefilled: {
+            type: preset.type || 'expense',
+            amount: preset.amount ?? null,
+            comment: preset.comment || ''
+        }
+    };
+}
+
+/** 获取当前已配置的定期交易列表摘要 */
+function getSchedulesSummary() {
+    return {
+        count: templates.value.filter(item => !item.hidden).length,
+        schedules: templates.value
+            .filter(item => !item.hidden)
+            .map(item => ({
+                name: item.name,
+                type: item.type,
+                amountYuan: Number((item.sourceAmount / 100).toFixed(2)),
+                comment: item.comment
+            }))
+    };
+}
+
+defineExpose({
+    openAddScheduleDialog,
+    getSchedulesSummary
+});
 </script>
 
 <style>

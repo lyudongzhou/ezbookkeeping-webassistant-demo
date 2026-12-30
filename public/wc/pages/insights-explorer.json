@@ -1,0 +1,126 @@
+{
+  "found": true,
+  "tag": "insights-explorer",
+  "title": "洞察探索",
+  "path": "/insights/explorer",
+  "description": "洞察探索页面：支持多维度自定义交易查询，在查询条件、数据表与自定义图表间切换，设置时间范围，加载已保存的探索视图并查看筛选结果摘要。",
+  "exposes": [
+    {
+      "name": "switchExplorerTab",
+      "signature": "(tab: \"query\" | \"table\" | \"chart\") => { activeTab: \"query\" | \"table\" | \"chart\" }",
+      "description": "切换洞察探索页面的视图标签页（查询条件 / 数据表 / 图表） param tab 目标视图（query 查询条件 / table 数据表 / chart 图表）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "string",
+            "enum": [
+              "query",
+              "table",
+              "chart"
+            ]
+          }
+        },
+        "required": [
+          "tab"
+        ]
+      },
+      "paramNames": [
+        "tab"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "setDateRange",
+      "signature": "(dateRange: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\") => { dateRange: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; applied: boolean }",
+      "description": "设置洞察探索的时间范围 param dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dateRange": {
+            "type": "string",
+            "enum": [
+              "today",
+              "all",
+              "yesterday",
+              "last_7_days",
+              "last_30_days",
+              "this_week",
+              "last_week",
+              "this_month",
+              "last_month",
+              "this_year",
+              "last_year"
+            ]
+          }
+        },
+        "required": [
+          "dateRange"
+        ]
+      },
+      "paramNames": [
+        "dateRange"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "selectExploration",
+      "signature": "(nameOrId?: string) => { selected: string; id: string; matched?: undefined; error?: undefined } | { selected: null; matched: boolean; error: string; id?: undefined } | { selected: string; id: string; matched: boolean; error?: undefined }",
+      "description": "加载指定的已保存洞察探索视图，或新建空白探索 param nameOrId 探索名称或 ID（不传或传 new 则新建空白探索）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "nameOrId": {
+            "type": "string"
+          }
+        }
+      },
+      "paramNames": [
+        "nameOrId"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "getExplorerSummary",
+      "signature": "() => { activeTab: \"query\" | \"table\" | \"chart\"; dateRangeName: string; currentExploration: { id: null | string; name: string }; savedExplorations: { id: string; name: string }[]; matchedTransactionCount: number; sampleTransactions: { id: string; type: number; amountYuan: number; accountName: string; categoryName: string; comment: string }[] }",
+      "description": "获取当前洞察探索页面的状态与筛选结果摘要（包括已保存探索列表、当前视图、时间范围、匹配条数及前 15 条明细）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "openImportQueriesDialog",
+      "signature": "() => { ui: string; open: boolean; autoSubmitted: boolean }",
+      "description": "打开导入查询条件 JSON 弹窗（由人工粘贴或核对后点击确认导入）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "openSaveExplorationDialog",
+      "signature": "() => { ui: string; open: boolean; autoSubmitted: boolean }",
+      "description": "打开保存当前洞察探索视图的命名弹窗（仅打开弹窗，由人工核对名称并点击保存）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "confirm"
+      ]
+    }
+  ]
+}

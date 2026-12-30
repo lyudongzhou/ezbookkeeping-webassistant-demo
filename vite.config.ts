@@ -200,6 +200,7 @@ export default defineConfig(() => {
                         'index.html',
                         'mobile.html',
                         'desktop.html',
+                        'ai.html',
                         'robots.txt',
                         'img/desktop/*',
                         'fonts/*.eot',
@@ -248,6 +249,7 @@ export default defineConfig(() => {
                 input: {
                     index: resolve(SRC_DIR, 'index.html'),
                     desktop: resolve(SRC_DIR, 'desktop.html'),
+                    ai: resolve(SRC_DIR, 'ai.html'),
                     mobile: resolve(SRC_DIR, 'mobile.html'),
                     'vendor-framework7-ltr': resolve(SRC_DIR, 'mobile-ltr.scss'),
                     'vendor-framework7-rtl': resolve(SRC_DIR, 'mobile-rtl.scss')
@@ -354,6 +356,7 @@ export default defineConfig(() => {
             host: '0.0.0.0',
             port: 8081,
             strictPort: true,
+            allowedHosts: ['host.docker.internal'],
             proxy: {
                 '/server_settings.js': {
                     target: 'http://127.0.0.1:8080/',
@@ -401,6 +404,11 @@ export default defineConfig(() => {
                 },
                 '/_AMapService': {
                     target: 'http://127.0.0.1:8080/',
+                    changeOrigin: true
+                },
+                '/ws': {
+                    target: 'ws://127.0.0.1:3000',
+                    ws: true,
                     changeOrigin: true
                 }
             }

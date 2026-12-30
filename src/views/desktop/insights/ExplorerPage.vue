@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 洞察探索页面：支持多维度自定义交易查询、在查询条件/数据表/自定义图表间切换、设置时间范围、加载已保存的探索视图与读取筛选结果摘要 -->
     <main-page-layout>
         <template #nav-items>
             <div class="mb-2">
@@ -929,4 +930,145 @@ watch(activeTab, () => {
 });
 
 init(props);
+
+/**
+ * 切换洞察探索页面的视图标签页（查询条件 / 数据表 / 图表）
+ * @wa-policy read
+ * @param tab 目标视图（query 查询条件 / table 数据表 / chart 图表）
+ */
+function switchExplorerTab(tab: 'query' | 'table' | 'chart') {
+    activeTab.value = tab;
+    return {
+        activeTab: activeTab.value
+    };
+}
+
+/**
+ * 设置洞察探索的时间范围
+ * @wa-policy read
+ * @param dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）
+ */
+function setDateRange(dateRange: 'all' | 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'this_year' | 'last_year') {
+    const map: Record<string, number> = {
+        all: DateRange.All.type,
+        today: DateRange.Today.type,
+        yesterday: DateRange.Yesterday.type,
+        last_7_days: DateRange.LastSevenDays.type,
+        last_30_days: DateRange.LastThirtyDays.type,
+        this_week: DateRange.ThisWeek.type,
+        last_week: DateRange.LastWeek.type,
+        this_month: DateRange.ThisMonth.type,
+        last_month: DateRange.LastMonth.type,
+        this_year: DateRange.ThisYear.type,
+        last_year: DateRange.LastYear.type
+    };
+    const target = map[dateRange.trim().toLowerCase()];
+    if (target !== undefined) {
+        setDateFilter(target);
+    }
+
+    return {
+        dateRange,
+        applied: target !== undefined
+    };
+}
+
+/**
+ * 加载指定的已保存洞察探索视图，或新建空白探索
+ * @wa-policy read
+ * @param nameOrId 探索名称或 ID（不传或传 new 则新建空白探索）
+ */
+function selectExploration(nameOrId?: string) {
+    if (!nameOrId || nameOrId.trim().toLowerCase() === 'new') {
+        createNewExploration();
+        return {
+            selected: 'new',
+            id: ''
+        };
+    }
+
+    const keyword = nameOrId.trim().toLowerCase();
+    const matched = allVisibleExplorations.value.find(item => item.id === nameOrId || item.name.toLowerCase() === keyword)
+        || allVisibleExplorations.value.find(item => item.name.toLowerCase().includes(keyword));
+
+    if (!matched) {
+        return {
+            selected: null,
+            matched: false,
+            error: `未找到名为「${nameOrId}」的探索视图`
+        };
+    }
+
+    loadExploration(matched.id);
+    return {
+        selected: matched.name,
+        id: matched.id,
+        matched: true
+    };
+}
+
+/**
+ * 获取当前洞察探索页面的状态与筛选结果摘要（包括已保存探索列表、当前视图、时间范围、匹配条数及前 15 条明细）
+ * @wa-policy read
+ */
+function getExplorerSummary() {
+    const items = filteredTransactionsInDataTable.value.slice(0, 15).map(item => ({
+        id: item.id,
+        type: item.type,
+        amountYuan: Number((item.sourceAmount / 100).toFixed(2)),
+        accountName: item.sourceAccountName || '',
+        categoryName: item.secondaryCategoryName || item.primaryCategoryName || '',
+        comment: item.comment || ''
+    }));
+
+    return {
+        activeTab: activeTab.value,
+        dateRangeName: displayQueryDateRangeName.value,
+        currentExploration: {
+            id: currentExploration.value.id || null,
+            name: currentExploration.value.name || '未命名探索'
+        },
+        savedExplorations: allVisibleExplorations.value.map(item => ({
+            id: item.id,
+            name: item.name
+        })),
+        matchedTransactionCount: filteredTransactionsInDataTable.value.length,
+        sampleTransactions: items
+    };
+}
+
+/**
+ * 打开导入查询条件 JSON 弹窗（由人工粘贴或核对后点击确认导入）
+ * @wa-policy confirm
+ */
+function openImportQueriesDialog() {
+    importQueries();
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false
+    };
+}
+
+/**
+ * 打开保存当前洞察探索视图的命名弹窗（仅打开弹窗，由人工核对名称并点击保存）
+ * @wa-policy confirm
+ */
+function openSaveExplorationDialog() {
+    saveExploration(false);
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false
+    };
+}
+
+defineExpose({
+    switchExplorerTab,
+    setDateRange,
+    selectExploration,
+    getExplorerSummary,
+    openImportQueriesDialog,
+    openSaveExplorationDialog
+});
 </script>

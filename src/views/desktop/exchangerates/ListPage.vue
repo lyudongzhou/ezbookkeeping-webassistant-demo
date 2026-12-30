@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 汇率查询与货币换算页面：支持查询任意币种最新汇率、进行外币金额换算以及刷新汇率数据 -->
     <v-row class="match-height">
         <v-col cols="12">
             <v-card>
@@ -291,4 +292,57 @@ function getFinalConvertedAmount(toExchangeRate: LocalizedLatestExchangeRate, di
 }
 
 reload(false);
+
+/**
+ * 查询两种货币间的汇率并进行金额换算，同时将页面基准币种切换为源币种
+ * @param params 换算参数：fromCurrency 源货币代码（如 USD、CNY、JPY、EUR、HKD）；toCurrency 目标货币代码（如 CNY、USD）；amount 待换算金额（默认为 1）
+ */
+function convertCurrency(params: {
+    fromCurrency: string;
+    toCurrency: string;
+    amount?: number;
+}) {
+    const fromCode = params.fromCurrency.trim().toUpperCase();
+    const toCode = params.toCurrency.trim().toUpperCase();
+    const amount = typeof params.amount === 'number' && !Number.isNaN(params.amount) ? params.amount : 1;
+
+    const fromRate = exchangeRatesStore.latestExchangeRateMap[fromCode];
+    const toRate = exchangeRatesStore.latestExchangeRateMap[toCode];
+
+    if (!fromRate || !toRate) {
+        return {
+            ok: false,
+            fromCurrency: fromCode,
+            toCurrency: toCode,
+            error: `未找到 ${!fromRate ? fromCode : toCode} 的汇率数据`
+        };
+    }
+
+    baseCurrency.value = fromCode;
+    const converted = getConvertedAmount(parseBigDecimal(String(amount)), fromRate, toRate);
+    const unitRate = getConvertedAmount(parseBigDecimal('1'), fromRate, toRate);
+
+    return {
+        ok: true,
+        fromCurrency: fromCode,
+        toCurrency: toCode,
+        amount,
+        unitRate: unitRate ? formatExchangeRateAmountToWesternArabicNumerals(unitRate) : null,
+        convertedAmount: converted ? formatExchangeRateAmountToWesternArabicNumerals(converted) : null,
+        updateTime: exchangeRatesDataUpdateTime.value || null
+    };
+}
+
+/** 强制刷新最新汇率数据 */
+function refreshExchangeRates() {
+    reload(true);
+    return {
+        refreshed: true
+    };
+}
+
+defineExpose({
+    convertCurrency,
+    refreshExchangeRates
+});
 </script>

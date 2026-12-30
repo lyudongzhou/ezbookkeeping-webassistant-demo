@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 交易模板管理页面：支持查看常用记账模板列表，打开新增交易模板弹窗并预填收支类型、金额和备注（仅预填，由人工点击确认保存） -->
     <v-row class="match-height">
         <v-col cols="12">
             <v-card>
@@ -350,4 +351,70 @@ function onMove(event: { moved: { element: { id: string }, oldIndex: number, new
 }
 
 init();
+
+/**
+ * 打开原生新增交易模板弹窗并预填参数（仅预填表单，绝不自动提交，由人工核对后点击保存）
+ * @param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 25）；comment 备注说明
+ */
+function openAddTemplateDialog(preset: {
+    type?: 'expense' | 'income' | 'transfer';
+    amount?: number;
+    comment?: string;
+}) {
+    const typeMap: Record<string, number> = {
+        income: 2,
+        expense: 3,
+        transfer: 4
+    };
+    const resolvedType = preset.type ? typeMap[preset.type] : 3;
+    const amountCents = typeof preset.amount === 'number' && !Number.isNaN(preset.amount)
+        ? Math.round(preset.amount * 100)
+        : undefined;
+
+    editDialog.value?.open({
+        templateType: TemplateType.Normal.type,
+        type: resolvedType,
+        amount: amountCents,
+        comment: preset.comment || ''
+    }).then(result => {
+        if (result && result.message) {
+            desktopPageStore.addToast(result.message);
+        }
+    }).catch(error => {
+        if (error) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false,
+        prefilled: {
+            type: preset.type || 'expense',
+            amount: preset.amount ?? null,
+            comment: preset.comment || ''
+        }
+    };
+}
+
+/** 获取当前已保存的交易模板列表摘要 */
+function getTemplatesSummary() {
+    return {
+        count: templates.value.filter(item => !item.hidden).length,
+        templates: templates.value
+            .filter(item => !item.hidden)
+            .map(item => ({
+                name: item.name,
+                type: item.type,
+                amountYuan: Number((item.sourceAmount / 100).toFixed(2)),
+                comment: item.comment
+            }))
+    };
+}
+
+defineExpose({
+    openAddTemplateDialog,
+    getTemplatesSummary
+});
 </script>

@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 账户与资产管理页面：支持查看净资产/总资产/总负债与各分类账户列表，切换账户分类，打开新增账户弹窗并预填信息（不自动提交），以及打开指定账户的对账单 -->
     <main-page-layout nav-items-class="account-category-tabs my-3">
         <template #nav-items>
             <div class="mx-2 mb-2">
@@ -783,6 +784,176 @@ watch(lgAndUp, (newValue) => {
 });
 
 reload(false);
+
+function resolveAccountCategoryType(category?: string): number | undefined {
+    if (!category) {
+        return undefined;
+    }
+
+    const map: Record<string, number> = {
+        cash: AccountCategory.Cash.type,
+        checking: AccountCategory.CheckingAccount.type,
+        savings: AccountCategory.SavingsAccount.type,
+        credit_card: AccountCategory.CreditCard.type,
+        virtual: AccountCategory.VirtualAccount.type,
+        debt: AccountCategory.DebtAccount.type,
+        receivables: AccountCategory.Receivables.type,
+        deposit: AccountCategory.CertificateOfDeposit.type,
+        investment: AccountCategory.InvestmentAccount.type
+    };
+
+    return map[category.trim().toLowerCase()];
+}
+
+function findAccountByName(name: string): Account | undefined {
+    const keyword = name.trim().toLowerCase();
+    const candidates: Account[] = [];
+
+    for (const acc of accountsStore.allAccounts) {
+        if (acc.subAccounts && acc.subAccounts.length > 0) {
+            for (const sub of acc.subAccounts) {
+                candidates.push(sub);
+            }
+        }
+        candidates.push(acc);
+    }
+
+    return candidates.find(item => item.name.toLowerCase() === keyword)
+        || candidates.find(item => item.name.toLowerCase().includes(keyword) || keyword.includes(item.name.toLowerCase()));
+}
+
+/**
+ * 切换账户列表左侧的账户分类标签页
+ * @param category 账户分类（cash 现金 / checking 活期 / savings 储蓄 / credit_card 信用卡 / virtual 虚拟账户如微信支付宝 / debt 负债 / receivables 应收款 / deposit 定期存款 / investment 投资账户）
+ */
+function switchAccountCategory(category: 'cash' | 'checking' | 'savings' | 'credit_card' | 'virtual' | 'debt' | 'receivables' | 'deposit' | 'investment') {
+    const targetType = resolveAccountCategoryType(category);
+    if (targetType !== undefined) {
+        activeAccountCategoryType.value = targetType;
+    }
+
+    return {
+        activeCategory: category,
+        applied: targetType !== undefined
+    };
+}
+
+/**
+ * 打开原生新增账户弹窗并预填账户信息（仅预填表单，绝不自动提交，由人工核对后点击保存）
+ * @param preset 预填参数：name 账户名称（如 招商银行卡、微信零钱）；category 账户分类（cash / checking / savings / credit_card / virtual / debt / receivables / deposit / investment）；balance 初始余额（单位为元，如 1000 或 500.5）；comment 备注说明
+ */
+function openAddAccountDialog(preset: {
+    name?: string;
+    category?: 'cash' | 'checking' | 'savings' | 'credit_card' | 'virtual' | 'debt' | 'receivables' | 'deposit' | 'investment';
+    balance?: number;
+    comment?: string;
+}) {
+    const targetCategory = resolveAccountCategoryType(preset.category) ?? activeAccountCategoryType.value;
+    activeAccountCategoryType.value = targetCategory;
+
+    const balanceCents = typeof preset.balance === 'number' && !Number.isNaN(preset.balance)
+        ? String(Math.round(preset.balance * 100))
+        : undefined;
+
+    editDialog.value?.open({
+        category: targetCategory,
+        name: preset.name,
+        balance: balanceCents,
+        comment: preset.comment
+    }).then(result => {
+        if (result && result.message) {
+            desktopPageStore.addToast(result.message);
+        }
+    }).catch(error => {
+        if (error) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false,
+        prefilled: {
+            name: preset.name || '',
+            category: preset.category || 'current',
+            balance: preset.balance ?? null,
+            comment: preset.comment || ''
+        }
+    };
+}
+
+/**
+ * 打开指定账户的对账单弹窗
+ * @param accountName 账户名称（支持模糊匹配，如 微信、招商银行）
+ */
+function openReconciliationDialog(accountName: string) {
+    const matched = findAccountByName(accountName);
+    if (!matched) {
+        return {
+            open: false,
+            matched: false,
+            error: `未找到名为「${accountName}」的账户`
+        };
+    }
+
+    showReconciliationStatementDialog(matched);
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        matched: true,
+        accountName: matched.name,
+        accountId: matched.id
+    };
+}
+
+/** 获取当前资产概览（净资产、总资产、总负债）与所有可见账户清单 */
+function getAccountsSummary() {
+    const accounts: Array<{ name: string; category: number; currency: string; balance: string; isSubAccount: boolean }> = [];
+
+    for (const acc of accountsStore.allAccounts) {
+        if (acc.hidden) {
+            continue;
+        }
+        if (acc.subAccounts && acc.subAccounts.length > 0) {
+            for (const sub of acc.subAccounts) {
+                if (!sub.hidden) {
+                    accounts.push({
+                        name: `${acc.name} / ${sub.name}`,
+                        category: sub.category,
+                        currency: sub.currency,
+                        balance: (Number(sub.balance) / 100).toFixed(2),
+                        isSubAccount: true
+                    });
+                }
+            }
+        } else {
+            accounts.push({
+                name: acc.name,
+                category: acc.category,
+                currency: acc.currency,
+                balance: (Number(acc.balance) / 100).toFixed(2),
+                isSubAccount: false
+            });
+        }
+    }
+
+    return {
+        netAssets: netAssets.value,
+        totalAssets: totalAssets.value,
+        totalLiabilities: totalLiabilities.value,
+        accountCount: accounts.length,
+        accounts
+    };
+}
+
+defineExpose({
+    switchAccountCategory,
+    openAddAccountDialog,
+    openReconciliationDialog,
+    getAccountsSummary
+});
 </script>
 
 <style>

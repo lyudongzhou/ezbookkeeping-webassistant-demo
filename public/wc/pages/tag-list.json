@@ -1,0 +1,70 @@
+{
+  "found": true,
+  "tag": "tag-list",
+  "title": "交易标签管理",
+  "path": "/tag/list",
+  "description": "交易标签管理页面，用于查看标签分组与标签列表，并新增标签或标签分组。",
+  "exposes": [
+    {
+      "name": "prepareAddTag",
+      "signature": "(params: { name?: string; groupName?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { name: string; groupId: string } }",
+      "description": "展开新增标签输入行并预填标签名称（仅预填，绝不自动提交，由人工点击右侧勾选图标保存） param params 预填参数：name 新标签名称（如 出差报销、双十一）；groupName 可选的标签分组名称",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "params": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "groupName": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "params"
+        ]
+      },
+      "paramNames": [
+        "params"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "openAddTagGroupDialog",
+      "signature": "(presetName?: string) => { ui: string; open: boolean; autoSubmitted: boolean; prefilledName: string }",
+      "description": "打开新增标签分组弹窗并预填分组名称（仅预填，绝不自动提交，由人工点击确认保存） param presetName 预填的标签分组名称（如 工作、旅行）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "presetName": {
+            "type": "string"
+          }
+        }
+      },
+      "paramNames": [
+        "presetName"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "getTagsSummary",
+      "signature": "() => { groups: { id: string; name: string; tags: string[] }[] }",
+      "description": "获取当前所有标签分组与可见标签清单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 交易分类管理页面：支持切换支出/收入/转账分类视图，查看所有一级与二级分类，打开新增分类弹窗并预填名称和备注（仅预填，由人工确认保存） -->
     <v-row class="match-height">
         <v-col cols="12">
             <v-card>
@@ -446,6 +447,144 @@ function onPresetCategorySaved(e: { message: string }): void {
 }
 
 reload(false);
+
+function resolveCategoryTypeEnum(type?: string): CategoryType | undefined {
+    if (!type) {
+        return undefined;
+    }
+
+    const normalized = type.trim().toLowerCase();
+    if (normalized === 'expense' || normalized === '支出') {
+        return CategoryType.Expense;
+    } else if (normalized === 'income' || normalized === '收入') {
+        return CategoryType.Income;
+    } else if (normalized === 'transfer' || normalized === '转账') {
+        return CategoryType.Transfer;
+    }
+
+    return undefined;
+}
+
+/**
+ * 切换分类管理页面的分类大类（支出 / 收入 / 转账），可选定位到指定一级分类下的二级分类列表
+ * @param params 切换参数：type 分类类型（expense 支出 / income 收入 / transfer 转账）；parentCategoryName 可选的一级分类名称（如 食品酒水、居家物业），不传则显示一级分类列表
+ */
+function switchCategoryView(params: {
+    type?: 'expense' | 'income' | 'transfer';
+    parentCategoryName?: string;
+}) {
+    const targetType = resolveCategoryTypeEnum(params.type);
+    if (targetType !== undefined) {
+        activeCategoryType.value = targetType;
+        primaryCategoryId.value = '0';
+    }
+
+    let matchedParentId = '0';
+    if (params.parentCategoryName) {
+        const keyword = params.parentCategoryName.trim().toLowerCase();
+        const primaryList = transactionCategoriesStore.allTransactionCategories[activeCategoryType.value] || [];
+        const matched = primaryList.find(item => !item.hidden && item.name.toLowerCase() === keyword)
+            || primaryList.find(item => !item.hidden && (item.name.toLowerCase().includes(keyword) || keyword.includes(item.name.toLowerCase())));
+        if (matched) {
+            primaryCategoryId.value = matched.id;
+            matchedParentId = matched.id;
+        }
+    }
+
+    return {
+        activeCategoryType: activeCategoryType.value,
+        primaryCategoryId: matchedParentId
+    };
+}
+
+/**
+ * 打开原生新增分类弹窗并预填分类名称与备注（仅预填，绝不自动提交，由人工点击确认保存）
+ * @param preset 预填参数：type 分类类型（expense 支出 / income 收入 / transfer 转账）；name 新分类名称（如 咖啡奶茶、宠物医疗）；parentCategoryName 可选的父级分类名称（填写则在对应一级分类下创建二级分类，不填则创建一级分类）；comment 备注说明
+ */
+function openAddCategoryDialog(preset: {
+    type?: 'expense' | 'income' | 'transfer';
+    name?: string;
+    parentCategoryName?: string;
+    comment?: string;
+}) {
+    const targetType = resolveCategoryTypeEnum(preset.type) ?? activeCategoryType.value;
+    activeCategoryType.value = targetType;
+
+    let parentId = '0';
+    let parentColor: string | undefined = undefined;
+    let parentIcon: string | undefined = undefined;
+
+    if (preset.parentCategoryName) {
+        const keyword = preset.parentCategoryName.trim().toLowerCase();
+        const primaryList = transactionCategoriesStore.allTransactionCategories[targetType] || [];
+        const matched = primaryList.find(item => !item.hidden && item.name.toLowerCase() === keyword)
+            || primaryList.find(item => !item.hidden && (item.name.toLowerCase().includes(keyword) || keyword.includes(item.name.toLowerCase())));
+        if (matched) {
+            parentId = matched.id;
+            parentColor = matched.color;
+            parentIcon = matched.icon;
+        }
+    }
+
+    primaryCategoryId.value = parentId;
+
+    editDialog.value?.open({
+        parentId,
+        type: targetType,
+        color: parentColor,
+        icon: parentIcon,
+        name: preset.name,
+        comment: preset.comment
+    }).then(result => {
+        if (result && result.message) {
+            desktopPageStore.addToast(result.message);
+        }
+    }).catch(error => {
+        if (error) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false,
+        prefilled: {
+            type: preset.type || 'current',
+            name: preset.name || '',
+            parentId,
+            parentMatched: !preset.parentCategoryName || parentId !== '0',
+            comment: preset.comment || ''
+        }
+    };
+}
+
+/** 获取当前用户的全部可见一级分类及下属二级分类清单 */
+function getCategoriesSummary() {
+    const buildTree = (type: CategoryType) => {
+        const primaries = transactionCategoriesStore.allTransactionCategories[type] || [];
+        return primaries
+            .filter(item => !item.hidden)
+            .map(primary => ({
+                name: primary.name,
+                subCategories: (primary.subCategories || [])
+                    .filter(sub => !sub.hidden)
+                    .map(sub => sub.name)
+            }));
+    };
+
+    return {
+        expense: buildTree(CategoryType.Expense),
+        income: buildTree(CategoryType.Income),
+        transfer: buildTree(CategoryType.Transfer)
+    };
+}
+
+defineExpose({
+    switchCategoryView,
+    openAddCategoryDialog,
+    getCategoriesSummary
+});
 </script>
 
 <style>

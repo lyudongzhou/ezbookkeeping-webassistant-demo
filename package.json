@@ -16,11 +16,14 @@
     "build": "cross-env NODE_ENV=production vite build",
     "serve:dist": "vite preview",
     "lint": "vue-tsc --noEmit && eslint . --fix",
-    "test": "vitest run"
+    "test": "vitest run",
+    "analyze": "mkdir -p public/wc && wc-analyze --config wc.pages.json --out public/wc/manifest.json"
   },
   "dependencies": {
     "@mdi/js": "7.4.47",
     "@vuepic/vue-datepicker": "14.0.0",
+    "@webassistant/chat-client": "^0.11.0",
+    "@webassistant/wc-runtime-vue": "^0.6.1",
     "axios": "1.21.0",
     "cbor-js": "0.1.0",
     "chardet": "2.2.0",
@@ -61,6 +64,7 @@
     "@vitejs/plugin-vue": "6.0.10",
     "@vue/eslint-config-typescript": "14.9.0",
     "@vue/tsconfig": "0.9.1",
+    "@webassistant/analyzer": "^0.6.0",
     "cross-env": "10.1.0",
     "eslint": "10.14.0",
     "eslint-plugin-vue": "10.12.0",

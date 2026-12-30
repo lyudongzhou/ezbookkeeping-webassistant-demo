@@ -1,0 +1,59 @@
+{
+  "found": true,
+  "tag": "schedule-list",
+  "title": "定期交易管理",
+  "path": "/schedule/list",
+  "description": "定期交易管理页面，用于查看已配置的周期性自动记账任务，并可打开新增定期交易弹窗预填收支类型、金额和备注，由人工确认周期后保存。",
+  "exposes": [
+    {
+      "name": "openAddScheduleDialog",
+      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; comment?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: null | number; comment: string } }",
+      "description": "打开原生新增定期交易弹窗并预填参数（仅预填表单，绝不自动提交，由人工核对频率和账户后点击保存） param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 3000）；comment 备注说明（如 房租、宽带费）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              },
+              "comment": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "preset"
+        ]
+      },
+      "paramNames": [
+        "preset"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "getSchedulesSummary",
+      "signature": "() => { count: number; schedules: { name: string; type: number; amountYuan: number; comment: string }[] }",
+      "description": "获取当前已配置的定期交易列表摘要",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

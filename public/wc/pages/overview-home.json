@@ -1,0 +1,33 @@
+{
+  "found": true,
+  "tag": "overview-home",
+  "title": "财务总览首页",
+  "path": "/",
+  "description": "财务总览首页，展示今日、本周、本月、上月及本年的收入与支出汇总，并支持刷新总览数据。",
+  "exposes": [
+    {
+      "name": "refreshOverview",
+      "signature": "() => { refreshed: boolean }",
+      "description": "强制刷新总览首页的所有财务汇总数据",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "getOverviewSummary",
+      "signature": "() => { currency: string; today: null | { income: string; expense: string }; thisWeek: null | { income: string; expense: string }; thisMonth: null | { income: string; expense: string }; lastMonth: null | { income: string; expense: string }; thisYear: null | { income: string; expense: string } }",
+      "description": "获取总览首页的收支汇总（今日、本周、本月、上月、本年的总收入与总支出）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

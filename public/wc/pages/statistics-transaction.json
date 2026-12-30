@@ -1,0 +1,108 @@
+{
+  "found": true,
+  "tag": "statistics-transaction",
+  "title": "统计与图表分析",
+  "path": "/statistics/transaction",
+  "description": "统计与图表分析页面，可按分类分析、收支趋势、资产趋势查看统计图表，并切换图表类型、统计维度、时间聚合粒度和时间范围。",
+  "exposes": [
+    {
+      "name": "setStatisticsView",
+      "signature": "(params: { analysisType?: \"categorical\" | \"trend\" | \"asset_trends\"; chartDataType?: \"overview\" | \"expense_by_category\" | \"expense_by_account\" | \"income_by_category\" | \"income_by_account\" | \"total_expense\" | \"total_income\" | \"net_income\" | \"net_worth\" | \"total_assets\" | \"total_liabilities\"; chartType?: \"pie\" | \"bar\" | \"column\" | \"area\" | \"radar\"; aggregationType?: \"year\" | \"month\" | \"day\" | \"quarter\" | \"fiscal_year\"; dateRange?: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; keyword?: string }) => Promise<{ applied: { analysisType: null | \"categorical\" | \"trend\" | \"asset_trends\"; chartDataType: null | \"overview\" | \"expense_by_category\" | \"expense_by_account\" | \"income_by_category\" | \"income_by_account\" | \"total_expense\" | \"total_income\" | \"net_income\" | \"net_worth\" | \"total_assets\" | \"total_liabilities\"; chartType: null | \"pie\" | \"bar\" | \"column\" | \"area\" | \"radar\"; aggregationType: null | \"year\" | \"month\" | \"day\" | \"quarter\" | \"fiscal_year\"; dateRange: null | \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; keyword: null | string }; summary: { analysisType: string; currency: string; dateAggregationType: number; headers: string[]; rows: string[][]; totalAmount?: undefined; topItems?: undefined } | { analysisType: string; currency: string; totalAmount: null | string; topItems: { name: string; amount: string; percent: number; }[]; dateAggregationType?: undefined; headers?: undefined; rows?: undefined } }>",
+      "description": "切换统计分析视图、图表类型、数据维度、聚合粒度与时间范围，并等待数据加载完成后直接返回最新统计摘要（一步到位，无需再额外调用 getStatisticsSummary） param params 视图参数：analysisType 分析模式（categorical 分类分析 / trend 收支趋势 / asset_trends 资产趋势）；chartDataType 统计维度（overview 总览 / expense_by_category 按分类支出 / expense_by_account 按账户支出 / income_by_category 按分类收入 / income_by_account 按账户收入 / total_expense 总支出趋势 / total_income 总收入趋势 / net_income 净收入趋势 / net_worth 净资产趋势 / total_assets 总资产 / total_liabilities 总负债）；chartType 图表样式（pie 饼图 / bar 条形图 / column 柱状图 / area 面积折线图 / radar 雷达图）；aggregationType 时间聚合粒度（day 按日，仅资产趋势支持 / month 按月 / quarter 按季 / year 按年 / fiscal_year 按财年）；dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；keyword 备注关键词过滤",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "params": {
+            "type": "object",
+            "properties": {
+              "analysisType": {
+                "type": "string",
+                "enum": [
+                  "categorical",
+                  "trend",
+                  "asset_trends"
+                ]
+              },
+              "chartDataType": {
+                "type": "string",
+                "enum": [
+                  "overview",
+                  "expense_by_category",
+                  "expense_by_account",
+                  "income_by_category",
+                  "income_by_account",
+                  "total_expense",
+                  "total_income",
+                  "net_income",
+                  "net_worth",
+                  "total_assets",
+                  "total_liabilities"
+                ]
+              },
+              "chartType": {
+                "type": "string",
+                "enum": [
+                  "pie",
+                  "bar",
+                  "column",
+                  "area",
+                  "radar"
+                ]
+              },
+              "aggregationType": {
+                "type": "string",
+                "enum": [
+                  "year",
+                  "month",
+                  "day",
+                  "quarter",
+                  "fiscal_year"
+                ]
+              },
+              "dateRange": {
+                "type": "string",
+                "enum": [
+                  "today",
+                  "all",
+                  "yesterday",
+                  "last_7_days",
+                  "last_30_days",
+                  "this_week",
+                  "last_week",
+                  "this_month",
+                  "last_month",
+                  "this_year",
+                  "last_year"
+                ]
+              },
+              "keyword": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "params"
+        ]
+      },
+      "paramNames": [
+        "params"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "getStatisticsSummary",
+      "signature": "() => { analysisType: string; currency: string; dateAggregationType: number; headers: string[]; rows: string[][]; totalAmount?: undefined; topItems?: undefined } | { analysisType: string; currency: string; totalAmount: null | string; topItems: { name: string; amount: string; percent: number }[]; dateAggregationType?: undefined; headers?: undefined; rows?: undefined }",
+      "description": "获取当前统计页面展示的数据摘要（分类分析返回总金额与前 10 项明细；收支趋势与资产趋势返回逐月/逐期时间序列数据表）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

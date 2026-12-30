@@ -1,3 +1,40 @@
+# ezBookkeeping × WebAssistant (Web-MCP) Demo
+
+> 本仓库基于开源个人记账项目 [mayswind/ezbookkeeping](https://github.com/mayswind/ezbookkeeping)（MIT License）改造，作为 [**WebAssistant (Web-MCP)**](https://github.com/lyudongzhou/web-assistant) 的双形态真实业务演示 Demo。
+>
+> **一套业务代码（10 个语义页面 + `read` / `auto` / `confirm` 三档执行策略），同时提供两种前端升级形态：**
+> - **温和升级版（路径 A）**：`/desktop.html` — 保留原有导航与页面，右下角折叠 Dock（界面跳转为主，AI 引导为辅）
+> - **颠覆升级版（路径 B · AI-Native）**：`/ai.html` — 100% 全屏沉浸式极光指挥台 + 3D Bento 能力矩阵 + 底部 AI 灵动岛 + 居中 `⌘K` 悬浮指令层（AI 引导为主，界面点击为辅，同时支持本地 MCP 与线上 `agent-server`）
+
+### 快速体验 Demo
+
+1. **启动官方后端（Docker，免装 Go 环境）**：
+   ```bash
+   docker run -d --name ezbookkeeping-backend \
+     -p 8080:8080 \
+     -v ezbookkeeping-data:/ezbookkeeping/data \
+     mayswind/ezbookkeeping:latest-snapshot
+   ```
+2. **启动前端开发服务器**：
+   ```bash
+   npm install --legacy-peer-deps
+   npm run serve
+   ```
+   浏览器访问：
+   - 温和升级版：`http://localhost:8081/desktop.html`
+   - 颠覆升级版：`http://localhost:8081/ai.html`
+3. **接入 AI Agent（二选一）**：
+   - **本地 Agent（无需 `agent-server` / API Key）**：通过 `@webassistant/mcp-server` 接入 Cursor / Claude / Codex 或使用 `wa` CLI：
+     ```bash
+     npx -y -p @webassistant/mcp-server wa listen
+     ```
+     在页面 Dock / 灵动岛点击连接 `ws://127.0.0.1:19527` 即可用语义工具安全操控页面。
+   - **内置服务端对话**：启动 `agent-server` 并指向 `http://host.docker.internal:8081/wc/manifest.json`，即可在页面内直接对话。
+
+> 修改页面 `defineExpose` 或 `wc.pages.json` 后，执行 `npm run analyze` 即可重新生成 `public/wc/manifest.json` 及按页切片。
+
+---
+
 # ezBookkeeping
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/mayswind/ezbookkeeping/blob/master/LICENSE)
 [![Latest Release](https://img.shields.io/github/release/mayswind/ezbookkeeping.svg?style=flat)](https://github.com/mayswind/ezbookkeeping/releases)

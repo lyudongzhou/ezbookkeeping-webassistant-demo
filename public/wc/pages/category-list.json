@@ -1,0 +1,97 @@
+{
+  "found": true,
+  "tag": "category-list",
+  "title": "交易分类管理",
+  "path": "/category/list",
+  "description": "交易分类管理页面，可切换支出、收入、转账分类视图，查看一级与二级分类，并打开新增分类弹窗预填名称和备注后由人工确认保存。",
+  "exposes": [
+    {
+      "name": "switchCategoryView",
+      "signature": "(params: { type?: \"expense\" | \"income\" | \"transfer\"; parentCategoryName?: string }) => { activeCategoryType: 1 | 2 | 3; primaryCategoryId: string }",
+      "description": "切换分类管理页面的分类大类（支出 / 收入 / 转账），可选定位到指定一级分类下的二级分类列表 param params 切换参数：type 分类类型（expense 支出 / income 收入 / transfer 转账）；parentCategoryName 可选的一级分类名称（如 食品酒水、居家物业），不传则显示一级分类列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "params": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer"
+                ]
+              },
+              "parentCategoryName": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "params"
+        ]
+      },
+      "paramNames": [
+        "params"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "openAddCategoryDialog",
+      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; name?: string; parentCategoryName?: string; comment?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { type: string; name: string; parentId: string; parentMatched: boolean; comment: string } }",
+      "description": "打开原生新增分类弹窗并预填分类名称与备注（仅预填，绝不自动提交，由人工点击确认保存） param preset 预填参数：type 分类类型（expense 支出 / income 收入 / transfer 转账）；name 新分类名称（如 咖啡奶茶、宠物医疗）；parentCategoryName 可选的父级分类名称（填写则在对应一级分类下创建二级分类，不填则创建一级分类）；comment 备注说明",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "parentCategoryName": {
+                "type": "string"
+              },
+              "comment": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "preset"
+        ]
+      },
+      "paramNames": [
+        "preset"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "getCategoriesSummary",
+      "signature": "() => { expense: { name: string; subCategories: string[] }[]; income: { name: string; subCategories: string[] }[]; transfer: { name: string; subCategories: string[] }[] }",
+      "description": "获取当前用户的全部可见一级分类及下属二级分类清单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

@@ -105,11 +105,13 @@ const router = createRouter({
     history: createWebHashHistory(),
     routes: [
         {
+            name: 'OverviewHome',
             path: '/',
             component: HomePage,
             beforeEnter: checkLogin
         },
         {
+            name: 'TransactionList',
             path: '/transaction/list',
             component: TransactionListPage,
             beforeEnter: checkLogin,
@@ -128,6 +130,7 @@ const router = createRouter({
             })
         },
         {
+            name: 'StatisticsTransaction',
             path: '/statistics/transaction',
             component: StatisticsTransactionPage,
             beforeEnter: checkLogin,
@@ -149,6 +152,7 @@ const router = createRouter({
             })
         },
         {
+            name: 'InsightsExplorer',
             path: '/insights/explorer',
             component: InsightsExplorerPage,
             beforeEnter: checkLogin,
@@ -161,6 +165,7 @@ const router = createRouter({
             })
         },
         {
+            name: 'AccountList',
             path: '/account/list',
             component: AccountListPage,
             beforeEnter: checkLogin
@@ -171,21 +176,25 @@ const router = createRouter({
             beforeEnter: checkLogin,
             children: [
                 {
+                    name: 'CategoryList',
                     path: '/category/list',
                     component: TransactionCategoryListPage,
                     beforeEnter: checkLogin
                 },
                 {
+                    name: 'TagList',
                     path: '/tag/list',
                     component: TransactionTagListPage,
                     beforeEnter: checkLogin
                 },
                 {
+                    name: 'TemplateList',
                     path: '/template/list',
                     component: TransactionTemplateListPage,
                     beforeEnter: checkLogin
                 },
                 {
+                    name: 'ScheduleList',
                     path: '/schedule/list',
                     component: ScheduledTransactionListPage,
                     beforeEnter: checkLogin
@@ -251,6 +260,7 @@ const router = createRouter({
                     beforeEnter: checkLogin
                 },
                 {
+                    name: 'ExchangeRates',
                     path: '/exchange_rate',
                     component: ExchangeRatesListPage,
                     beforeEnter: checkLogin

@@ -161,6 +161,9 @@ ezbookkeeping
 .env
 **/.env
 
+# WebAssistant analyzer local cache
+.analyze-cache.json
+
 # Other directories
 /data/
 /storage/

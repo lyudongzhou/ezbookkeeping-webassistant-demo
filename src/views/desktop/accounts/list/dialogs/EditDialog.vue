@@ -318,7 +318,7 @@ const isAccountModified = computed<boolean>(() => {
     }
 });
 
-function open(options?: { id?: string, currentAccount?: Account, category?: number }): Promise<AccountEditResponse> {
+function open(options?: { id?: string, currentAccount?: Account, category?: number, name?: string, balance?: string, comment?: string }): Promise<AccountEditResponse> {
     showState.value = true;
     loading.value = true;
     submitting.value = false;
@@ -362,6 +362,18 @@ function open(options?: { id?: string, currentAccount?: Account, category?: numb
 
             account.value.category = initAccount.value.category;
             account.value.icon = initAccount.value.icon;
+        }
+
+        if (options?.name) {
+            account.value.name = options.name;
+        }
+
+        if (options?.balance !== undefined) {
+            account.value.balance = options.balance;
+        }
+
+        if (options?.comment) {
+            account.value.comment = options.comment;
         }
 
         editAccountId.value = null;

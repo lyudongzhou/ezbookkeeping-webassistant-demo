@@ -1,0 +1,58 @@
+{
+  "found": true,
+  "tag": "exchange-rates",
+  "title": "汇率查询与换算",
+  "path": "/exchange_rate",
+  "description": "汇率查询与货币换算页面，可查询任意币种的最新汇率、换算外币金额并刷新汇率数据。",
+  "exposes": [
+    {
+      "name": "convertCurrency",
+      "signature": "(params: { fromCurrency: string; toCurrency: string; amount?: number }) => { ok: boolean; fromCurrency: string; toCurrency: string; error: string; amount?: undefined; unitRate?: undefined; convertedAmount?: undefined; updateTime?: undefined } | { ok: boolean; fromCurrency: string; toCurrency: string; amount: number; unitRate: null | string; convertedAmount: null | string; updateTime: null | string; error?: undefined }",
+      "description": "查询两种货币间的汇率并进行金额换算，同时将页面基准币种切换为源币种 param params 换算参数：fromCurrency 源货币代码（如 USD、CNY、JPY、EUR、HKD）；toCurrency 目标货币代码（如 CNY、USD）；amount 待换算金额（默认为 1）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "params": {
+            "type": "object",
+            "properties": {
+              "fromCurrency": {
+                "type": "string"
+              },
+              "toCurrency": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "fromCurrency",
+              "toCurrency"
+            ]
+          }
+        },
+        "required": [
+          "params"
+        ]
+      },
+      "paramNames": [
+        "params"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "refreshExchangeRates",
+      "signature": "() => { refreshed: boolean }",
+      "description": "强制刷新最新汇率数据",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

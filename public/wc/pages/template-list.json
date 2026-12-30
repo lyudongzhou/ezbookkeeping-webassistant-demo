@@ -1,0 +1,59 @@
+{
+  "found": true,
+  "tag": "template-list",
+  "title": "交易模板管理",
+  "path": "/template/list",
+  "description": "交易模板管理页面：查看常用记账模板列表，并可打开新增交易模板弹窗，预填收支类型、金额和备注后由人工确认保存。",
+  "exposes": [
+    {
+      "name": "openAddTemplateDialog",
+      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; comment?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: null | number; comment: string } }",
+      "description": "打开原生新增交易模板弹窗并预填参数（仅预填表单，绝不自动提交，由人工核对后点击保存） param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 25）；comment 备注说明",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              },
+              "comment": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "preset"
+        ]
+      },
+      "paramNames": [
+        "preset"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "getTemplatesSummary",
+      "signature": "() => { count: number; templates: { name: string; type: number; amountYuan: number; comment: string }[] }",
+      "description": "获取当前已保存的交易模板列表摘要",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

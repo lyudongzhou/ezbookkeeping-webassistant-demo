@@ -20,13 +20,41 @@
             <v-btn variant="text" color="primary" v-bind="props">{{ tt('Close') }}</v-btn>
         </template>
     </v-snackbar-queue>
+
+    <div v-if="showWebAssistant" :class="isDarkTheme ? 'wa-theme-dark' : 'wa-theme-light'">
+        <HostAssistantDock
+            :create-runtime="createRuntime"
+            :services="assistantServices"
+            ws-base="/ws"
+            agent-provider="both"
+            :enable-web-mcp="true"
+            :enable-window-bridge="true"
+            :enable-attachments="true"
+            :enable-user-rules="true"
+            user-rules-storage-key="ezbookkeeping:wa-user-rules:v1"
+            layout="dock"
+            placement="bottom-right"
+            :default-open="false"
+            title="AI 记账助手"
+            badge="Web-MCP"
+            open-label="AI 助手"
+            placeholder="例如：帮我记一笔今天午饭支出 35 元，或上传 CSV 账单…"
+            hello-title="ezBookkeeping AI 助手"
+            hello-hint="支持内置 AI 对话与本地 MCP/CLI 接入：可筛选账单、切换图表、预填表单（最终保存由你确认）。"
+            :suggestions="assistantSuggestions"
+        />
+    </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, getCurrentInstance } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 
 import { useTheme } from 'vuetify';
 import { register } from 'register-service-worker';
+import { createVueHostRuntimeBinding } from '@webassistant/wc-runtime-vue/host-router';
+import { HostAssistantDock } from '@webassistant/chat-client';
+import '@webassistant/chat-client/style.css';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -57,6 +85,64 @@ interface SnackbarMessage {
 const { tt, te, getCurrentLanguageInfo, setLanguage, initLocale } = useI18n();
 
 const theme = useTheme();
+const router = useRouter();
+const route = useRoute();
+const app = getCurrentInstance()?.appContext.app;
+
+const assistantServices = {
+    t: (key: string) => tt(key),
+    extras: {
+        getCurrentRoute: () => route.fullPath
+    }
+};
+
+const { createRuntime } = createVueHostRuntimeBinding({
+    router,
+    app,
+    services: assistantServices,
+    shellMethods: {
+        setTheme(mode: 'light' | 'dark' | 'auto') {
+            if (mode === 'light') {
+                settingsStore.setTheme(ThemeType.Light);
+                theme.change(ThemeType.Light);
+            } else if (mode === 'dark') {
+                settingsStore.setTheme(ThemeType.Dark);
+                theme.change(ThemeType.Dark);
+            } else {
+                settingsStore.setTheme('auto');
+                theme.change(getSystemTheme());
+            }
+
+            return {
+                theme: mode,
+                applied: true
+            };
+        }
+    }
+});
+
+const assistantSuggestions: string[] = [
+    '帮我记一笔今天午饭支出 35 元',
+    '查询本月的所有支出账单',
+    '看看今年每月的收支趋势图'
+];
+
+const isDarkTheme = computed<boolean>(() => theme.global.current.value.dark);
+
+const AUTH_ROUTES = new Set<string>([
+    '/login',
+    '/signup',
+    '/verify_email',
+    '/forgetpassword',
+    '/resetpassword',
+    '/oauth2_callback',
+    '/unlock'
+]);
+
+const showWebAssistant = computed<boolean>(() => {
+    const currentPath = route.path;
+    return !AUTH_ROUTES.has(currentPath) && isUserLogined() && isUserUnlocked();
+});
 
 const rootStore = useRootStore();
 const desktopPageStore = useDesktopPageStore();
@@ -228,5 +314,27 @@ if (isProduction()) {
 .notification-logo {
     width: 1.2rem;
     height: 1.2rem;
+}
+
+.wa-theme-light {
+    --wa-primary: #c67e48;
+    --wa-panel-bg: rgba(255, 255, 255, 0.96);
+    --wa-head-bg: rgba(248, 247, 250, 0.94);
+    --wa-input-bar-bg: rgba(255, 255, 255, 0.95);
+    --wa-input-bg: #f5f5f5;
+    --wa-text: #2f2b3d;
+    --wa-radius-lg: 16px;
+    --wa-dock-width: 420px;
+}
+
+.wa-theme-dark {
+    --wa-primary: #c67e48;
+    --wa-panel-bg: rgba(37, 41, 60, 0.96);
+    --wa-head-bg: rgba(47, 51, 73, 0.94);
+    --wa-input-bar-bg: rgba(37, 41, 60, 0.95);
+    --wa-input-bg: #2f3349;
+    --wa-text: #e1def5;
+    --wa-radius-lg: 16px;
+    --wa-dock-width: 420px;
 }
 </style>

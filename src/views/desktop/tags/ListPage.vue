@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 交易标签管理页面：支持查看标签分组与标签列表，打开新增标签行或新增标签分组弹窗并预填名称（仅预填，由人工点击确认保存） -->
     <v-row class="match-height">
         <v-col cols="12">
             <v-card>
@@ -686,6 +687,93 @@ transactionTagsStore.loadAllTags({
     if (!error.processed) {
         desktopPageStore.addErrorToast(error);
     }
+});
+
+/**
+ * 展开新增标签输入行并预填标签名称（仅预填，绝不自动提交，由人工点击右侧勾选图标保存）
+ * @param params 预填参数：name 新标签名称（如 出差报销、双十一）；groupName 可选的标签分组名称
+ */
+function prepareAddTag(params: {
+    name?: string;
+    groupName?: string;
+}) {
+    if (params.groupName) {
+        const keyword = params.groupName.trim().toLowerCase();
+        const matchedGroup = allTagGroupsWithDefault.value.find(g => g.name.toLowerCase() === keyword)
+            || allTagGroupsWithDefault.value.find(g => g.name.toLowerCase().includes(keyword));
+        if (matchedGroup) {
+            switchTagGroup(matchedGroup.id);
+        }
+    }
+
+    createNewTag();
+
+    if (newTag.value && params.name) {
+        newTag.value.name = params.name;
+    }
+
+    nextTick(() => {
+        newTagRow.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    return {
+        ui: 'inline-row',
+        open: true,
+        autoSubmitted: false,
+        prefilled: {
+            name: params.name || '',
+            groupId: activeTagGroupId.value
+        }
+    };
+}
+
+/**
+ * 打开新增标签分组弹窗并预填分组名称（仅预填，绝不自动提交，由人工点击确认保存）
+ * @param presetName 预填的标签分组名称（如 工作、旅行）
+ */
+function openAddTagGroupDialog(presetName?: string) {
+    renameDialog.value?.open(presetName || '', tt('New Tag Group Name')).then((newName: string) => {
+        updating.value = true;
+
+        transactionTagsStore.saveTagGroup({
+            tagGroup: TransactionTagGroup.createNewTagGroup(newName)
+        }).then(tagGroup => {
+            updating.value = false;
+            activeTagGroupId.value = tagGroup.id;
+        }).catch(error => {
+            updating.value = false;
+
+            if (!error.processed) {
+                desktopPageStore.addErrorToast(error);
+            }
+        });
+    });
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false,
+        prefilledName: presetName || ''
+    };
+}
+
+/** 获取当前所有标签分组与可见标签清单 */
+function getTagsSummary() {
+    return {
+        groups: allTagGroupsWithDefault.value.map(group => ({
+            id: group.id,
+            name: group.name,
+            tags: (transactionTagsStore.allTransactionTagsByGroupMap[group.id] || [])
+                .filter(tag => !tag.hidden)
+                .map(tag => tag.name)
+        }))
+    };
+}
+
+defineExpose({
+    prepareAddTag,
+    openAddTagGroupDialog,
+    getTagsSummary
 });
 </script>
 

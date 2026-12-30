@@ -1,0 +1,129 @@
+{
+  "framework": "vue",
+  "rules": ["rules/domain.md"],
+  "pages": [
+    {
+      "name": "OverviewHome",
+      "tag": "overview-home",
+      "path": "/",
+      "title": "财务总览首页",
+      "component": "src/views/desktop/HomePage.vue",
+      "methodPolicies": {
+        "getOverviewSummary": ["read"],
+        "refreshOverview": ["read"]
+      }
+    },
+    {
+      "name": "TransactionList",
+      "tag": "transaction-list",
+      "path": "/transaction/list",
+      "title": "交易账单与记账",
+      "component": "src/views/desktop/transactions/ListPage.vue",
+      "methodPolicies": {
+        "filterTransactions": ["read"],
+        "resetFilters": ["read"],
+        "getAvailableOptions": ["read"],
+        "quickAddTransaction": ["auto"],
+        "openAddTransactionDialog": ["confirm"],
+        "openBatchAddDialog": ["confirm"],
+        "openImportDialog": ["confirm"]
+      }
+    },
+    {
+      "name": "StatisticsTransaction",
+      "tag": "statistics-transaction",
+      "path": "/statistics/transaction",
+      "title": "统计与图表分析",
+      "component": "src/views/desktop/statistics/TransactionPage.vue",
+      "methodPolicies": {
+        "setStatisticsView": ["read"],
+        "getStatisticsSummary": ["read"]
+      }
+    },
+    {
+      "name": "InsightsExplorer",
+      "tag": "insights-explorer",
+      "path": "/insights/explorer",
+      "title": "洞察探索",
+      "component": "src/views/desktop/insights/ExplorerPage.vue",
+      "methodPolicies": {
+        "switchExplorerTab": ["read"],
+        "setDateRange": ["read"],
+        "selectExploration": ["read"],
+        "getExplorerSummary": ["read"],
+        "openImportQueriesDialog": ["confirm"],
+        "openSaveExplorationDialog": ["confirm"]
+      }
+    },
+    {
+      "name": "AccountList",
+      "tag": "account-list",
+      "path": "/account/list",
+      "title": "账户与资产管理",
+      "component": "src/views/desktop/accounts/ListPage.vue",
+      "methodPolicies": {
+        "switchAccountCategory": ["read"],
+        "getAccountsSummary": ["read"],
+        "openReconciliationDialog": ["read"],
+        "openAddAccountDialog": ["confirm"]
+      }
+    },
+    {
+      "name": "CategoryList",
+      "tag": "category-list",
+      "path": "/category/list",
+      "title": "交易分类管理",
+      "component": "src/views/desktop/categories/ListPage.vue",
+      "methodPolicies": {
+        "switchCategoryView": ["read"],
+        "getCategoriesSummary": ["read"],
+        "openAddCategoryDialog": ["confirm"]
+      }
+    },
+    {
+      "name": "TagList",
+      "tag": "tag-list",
+      "path": "/tag/list",
+      "title": "交易标签管理",
+      "component": "src/views/desktop/tags/ListPage.vue",
+      "methodPolicies": {
+        "getTagsSummary": ["read"],
+        "prepareAddTag": ["confirm"],
+        "openAddTagGroupDialog": ["confirm"]
+      }
+    },
+    {
+      "name": "TemplateList",
+      "tag": "template-list",
+      "path": "/template/list",
+      "title": "交易模板管理",
+      "component": "src/views/desktop/templates/ListPage.vue",
+      "methodPolicies": {
+        "getTemplatesSummary": ["read"],
+        "openAddTemplateDialog": ["confirm"]
+      }
+    },
+    {
+      "name": "ScheduleList",
+      "tag": "schedule-list",
+      "path": "/schedule/list",
+      "title": "定期交易管理",
+      "component": "src/views/desktop/schedules/ListPage.vue",
+      "methodPolicies": {
+        "getSchedulesSummary": ["read"],
+        "openAddScheduleDialog": ["confirm"]
+      }
+    },
+    {
+      "name": "ExchangeRates",
+      "tag": "exchange-rates",
+      "path": "/exchange_rate",
+      "title": "汇率查询与换算",
+      "component": "src/views/desktop/exchangerates/ListPage.vue",
+      "methodPolicies": {
+        "convertCurrency": ["read"],
+        "refreshExchangeRates": ["read"]
+      }
+    }
+  ]
+}

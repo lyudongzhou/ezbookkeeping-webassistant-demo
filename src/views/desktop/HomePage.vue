@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 财务总览首页：展示今日、本周、本月、上月及本年的收支汇总，支持刷新总览数据与读取当前收支概况 -->
     <main-page-layout no-navbar>
         <template #content>
             <overview-dashboard :layout="layout" :loading="loadingOverview" @refresh="reload" />
@@ -11,6 +12,8 @@ import OverviewDashboard from './overview/OverviewDashboard.vue';
 
 import { ref, computed } from 'vue';
 
+import { useI18n } from '@/locales/helpers.ts';
+import { useUserStore } from '@/stores/user.ts';
 import { useSettingsStore } from '@/stores/setting.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
@@ -35,6 +38,8 @@ import {
 } from '@/lib/overview_layout.ts';
 import logger from '@/lib/logger.ts';
 
+const { formatAmountToWesternArabicNumeralsWithoutDigitGrouping } = useI18n();
+const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 const accountsStore = useAccountsStore();
 const transactionCategoriesStore = useTransactionCategoriesStore();
@@ -139,6 +144,43 @@ clearShareImageCache();
 if (isUserLogined() && isUserUnlocked()) {
     reload(false);
 }
+
+/** 强制刷新总览首页的所有财务汇总数据 */
+function refreshOverview() {
+    reload(true);
+    return {
+        refreshed: true
+    };
+}
+
+/** 获取总览首页的收支汇总（今日、本周、本月、上月、本年的总收入与总支出） */
+function getOverviewSummary() {
+    const currency = userStore.currentUserDefaultCurrency;
+    const overview = overviewStore.transactionOverview;
+    const formatPeriod = (item?: { valid: boolean; incomeAmount: import('@/core/numeral.ts').BigDecimal; expenseAmount: import('@/core/numeral.ts').BigDecimal }) => {
+        if (!item || !item.valid) {
+            return null;
+        }
+        return {
+            income: formatAmountToWesternArabicNumeralsWithoutDigitGrouping(item.incomeAmount, currency),
+            expense: formatAmountToWesternArabicNumeralsWithoutDigitGrouping(item.expenseAmount, currency)
+        };
+    };
+
+    return {
+        currency,
+        today: formatPeriod(overview.today),
+        thisWeek: formatPeriod(overview.thisWeek),
+        thisMonth: formatPeriod(overview.thisMonth),
+        lastMonth: formatPeriod(overview.lastMonth),
+        thisYear: formatPeriod(overview.thisYear)
+    };
+}
+
+defineExpose({
+    refreshOverview,
+    getOverviewSummary
+});
 </script>
 
 <style>

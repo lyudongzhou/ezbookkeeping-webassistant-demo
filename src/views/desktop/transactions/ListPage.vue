@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 交易账单列表与记账页面：支持按时间、收支类型、分类、账户、关键词筛选账单，以及打开原生记账弹窗预填信息（仅预填，由人工点击确认保存） -->
     <main-page-layout>
         <template #nav-items>
             <div class="mb-2">
@@ -766,7 +767,7 @@ import { TransactionType, TransactionAmountType } from '@/core/transaction.ts';
 import { DEFAULT_PAGE_COUNTS } from '@/consts/page.ts';
 
 import type { TransactionCategory } from '@/models/transaction_category.ts';
-import { type Transaction, TransactionTagFilter } from '@/models/transaction.ts';
+import { Transaction, TransactionTagFilter } from '@/models/transaction.ts';
 import type { TransactionTemplate } from '@/models/transaction_template.ts';
 
 import {
@@ -779,6 +780,7 @@ import {
 } from '@/lib/common.ts';
 import {
     getCurrentUnixTime,
+    getTimezoneOffsetMinutes,
     parseDateTimeFromUnixTime,
     getDayFirstDateTimeBySpecifiedUnixTime,
     getYearMonthFirstUnixTime,
@@ -1879,6 +1881,501 @@ watch(() => desktopPageStore.showAddTransactionDialogInTransactionList, (newValu
 });
 
 init(props);
+
+function resolveTransactionType(type?: string): number | undefined {
+    if (!type) {
+        return undefined;
+    }
+
+    const normalized = type.trim().toLowerCase();
+
+    if (normalized === 'all' || normalized === '全部') {
+        return 0;
+    } else if (normalized === 'income' || normalized === '收入') {
+        return TransactionType.Income;
+    } else if (normalized === 'expense' || normalized === '支出') {
+        return TransactionType.Expense;
+    } else if (normalized === 'transfer' || normalized === '转账') {
+        return TransactionType.Transfer;
+    }
+
+    return undefined;
+}
+
+function resolveDateRangeType(dateRange?: string): number | undefined {
+    if (!dateRange) {
+        return undefined;
+    }
+
+    const map: Record<string, number> = {
+        all: DateRange.All.type,
+        today: DateRange.Today.type,
+        yesterday: DateRange.Yesterday.type,
+        last_7_days: DateRange.LastSevenDays.type,
+        last_30_days: DateRange.LastThirtyDays.type,
+        this_week: DateRange.ThisWeek.type,
+        last_week: DateRange.LastWeek.type,
+        this_month: DateRange.ThisMonth.type,
+        last_month: DateRange.LastMonth.type,
+        this_year: DateRange.ThisYear.type,
+        last_year: DateRange.LastYear.type
+    };
+
+    return map[dateRange.trim().toLowerCase()];
+}
+
+function findAccountIdByName(name?: string): string {
+    if (!name) {
+        return '';
+    }
+
+    const keyword = name.trim().toLowerCase();
+    const candidates: Array<{ id: string; name: string; isSub: boolean }> = [];
+
+    for (const account of allAccounts.value) {
+        if (account.hidden) {
+            continue;
+        }
+
+        if (account.subAccounts && account.subAccounts.length > 0) {
+            for (const sub of account.subAccounts) {
+                if (!sub.hidden) {
+                    candidates.push({ id: sub.id, name: sub.name, isSub: true });
+                }
+            }
+        } else {
+            candidates.push({ id: account.id, name: account.name, isSub: false });
+        }
+    }
+
+    const exact = candidates.find(item => item.name.toLowerCase() === keyword);
+    if (exact) {
+        return exact.id;
+    }
+
+    const partial = candidates.find(item => item.name.toLowerCase().includes(keyword) || keyword.includes(item.name.toLowerCase()));
+    return partial ? partial.id : '';
+}
+
+function findCategoryIdByName(name?: string, txType?: number): string {
+    if (!name) {
+        return '';
+    }
+
+    const keyword = name.trim().toLowerCase();
+    const expectedCategoryType = txType ? transactionTypeToCategoryType(txType) : undefined;
+    const allItems = Object.values(allCategories.value).filter(item => !item.hidden);
+
+    const scopedItems = expectedCategoryType
+        ? allItems.filter(item => item.type === expectedCategoryType)
+        : allItems;
+
+    // Prefer secondary (leaf) categories when prefilling or matching
+    const leafItems = scopedItems.filter(item => item.parentId && item.parentId !== '0');
+    const searchOrder = [...leafItems, ...scopedItems];
+
+    const exact = searchOrder.find(item => item.name.toLowerCase() === keyword);
+    if (exact) {
+        return exact.id;
+    }
+
+    const partial = searchOrder.find(item => item.name.toLowerCase().includes(keyword) || keyword.includes(item.name.toLowerCase()));
+    return partial ? partial.id : '';
+}
+
+function findTagIdsByNames(names?: string[]): string {
+    if (!names || names.length === 0) {
+        return '';
+    }
+
+    const tags = Object.values(allTransactionTags.value).filter(item => !item.hidden);
+    const matchedIds: string[] = [];
+
+    for (const rawName of names) {
+        const keyword = rawName.trim().toLowerCase();
+        const found = tags.find(item => item.name.toLowerCase() === keyword)
+            || tags.find(item => item.name.toLowerCase().includes(keyword));
+        if (found && !matchedIds.includes(found.id)) {
+            matchedIds.push(found.id);
+        }
+    }
+
+    return matchedIds.join(',');
+}
+
+/**
+ * 打开原生记账弹窗并预填交易参数（前提是至少有一个可用账户；仅预填表单，绝不自动提交，由人工核对后点击保存）
+ * @param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 35 或 35.5）；categoryName 分类名称（如 餐饮、交通）；accountName 账户名称（如 微信、支付宝、现金）；destinationAccountName 转账目标账户名称（仅转账时填写）；tagNames 标签名称数组；comment 备注说明；date 交易日期时间（ISO 字符串如 2026-12-12 或 2026-12-12 12:30）
+ */
+function openAddTransactionDialog(preset: {
+    type?: 'expense' | 'income' | 'transfer';
+    amount?: number;
+    categoryName?: string;
+    accountName?: string;
+    destinationAccountName?: string;
+    tagNames?: string[];
+    comment?: string;
+    date?: string;
+}) {
+    if (allAvailableAccountsCount.value <= 0) {
+        return {
+            ui: 'none',
+            open: false,
+            autoSubmitted: false,
+            needsAccount: true,
+            error: '当前还没有任何可用账户，无法新建交易。请先跳转到账户管理页（/account/list）创建至少一个账户后再记账。'
+        };
+    }
+
+    const resolvedType = resolveTransactionType(preset.type) ?? TransactionType.Expense;
+    const categoryId = findCategoryIdByName(preset.categoryName, resolvedType);
+    const accountId = findAccountIdByName(preset.accountName);
+    const destinationAccountId = resolvedType === TransactionType.Transfer
+        ? findAccountIdByName(preset.destinationAccountName)
+        : '';
+    const tagIds = findTagIdsByNames(preset.tagNames);
+    const amountCents = typeof preset.amount === 'number' && !Number.isNaN(preset.amount)
+        ? Math.round(preset.amount * 100)
+        : undefined;
+
+    let unixTime: number | undefined = undefined;
+    if (preset.date) {
+        const parsedMs = Date.parse(preset.date.replace(' ', 'T'));
+        if (!Number.isNaN(parsedMs)) {
+            unixTime = Math.floor(parsedMs / 1000);
+        }
+    }
+
+    editDialog.value?.open({
+        time: unixTime,
+        type: resolvedType,
+        categoryId: categoryId || '',
+        accountId: accountId || '',
+        destinationAccountId: destinationAccountId || '',
+        amount: amountCents,
+        tagIds: tagIds || '',
+        comment: preset.comment || '',
+        noTransactionDraft: true
+    }).then(result => {
+        if (result && result.message) {
+            desktopPageStore.addToast(result.message);
+        }
+
+        reload(false, false);
+    }).catch(error => {
+        if (error) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false,
+        prefilled: {
+            type: preset.type || 'expense',
+            amount: preset.amount,
+            amountCents,
+            categoryId: categoryId || null,
+            categoryMatched: !!categoryId,
+            accountId: accountId || null,
+            accountMatched: !!accountId,
+            destinationAccountId: destinationAccountId || null,
+            tagIds: tagIds || null,
+            comment: preset.comment || ''
+        }
+    };
+}
+
+/**
+ * 按条件筛选交易账单列表（支持时间范围、收支类型、分类、账户、金额区间、备注关键词）
+ * @param params 筛选参数：dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；type 交易类型（all / expense / income / transfer）；categoryName 分类名称；accountName 账户名称；minAmount 最小金额（单位为元，如 100）；maxAmount 最大金额（单位为元，如 500）；keyword 备注关键词
+ */
+function filterTransactions(params: {
+    dateRange?: 'all' | 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'this_year' | 'last_year';
+    type?: 'all' | 'expense' | 'income' | 'transfer';
+    categoryName?: string;
+    accountName?: string;
+    minAmount?: number;
+    maxAmount?: number;
+    keyword?: string;
+}) {
+    const resolvedType = resolveTransactionType(params.type);
+    const resolvedDateType = resolveDateRangeType(params.dateRange);
+    const categoryId = params.categoryName !== undefined ? findCategoryIdByName(params.categoryName, resolvedType) : undefined;
+    const accountId = params.accountName !== undefined ? findAccountIdByName(params.accountName) : undefined;
+
+    if (resolvedDateType !== undefined) {
+        changeDateFilter(resolvedDateType);
+    }
+
+    if (resolvedType !== undefined) {
+        changeTypeFilter(resolvedType);
+    }
+
+    if (categoryId !== undefined) {
+        changeCategoryFilter(categoryId);
+    }
+
+    if (accountId !== undefined) {
+        changeAccountFilter(accountId);
+    }
+
+    const hasMin = typeof params.minAmount === 'number' && !Number.isNaN(params.minAmount);
+    const hasMax = typeof params.maxAmount === 'number' && !Number.isNaN(params.maxAmount);
+    if (hasMin && hasMax) {
+        currentAmountFilterValue1.value = Math.round(params.minAmount! * 100);
+        currentAmountFilterValue2.value = Math.round(params.maxAmount! * 100);
+        changeAmountFilter(AmountFilterType.Between.type);
+    } else if (hasMin) {
+        currentAmountFilterValue1.value = Math.round(params.minAmount! * 100);
+        changeAmountFilter(AmountFilterType.GreaterThan.type);
+    } else if (hasMax) {
+        currentAmountFilterValue1.value = Math.round(params.maxAmount! * 100);
+        changeAmountFilter(AmountFilterType.LessThan.type);
+    }
+
+    if (params.keyword !== undefined) {
+        changeKeywordFilter(params.keyword);
+    }
+
+    return {
+        applied: {
+            dateRange: params.dateRange ?? null,
+            type: params.type ?? null,
+            categoryName: params.categoryName ?? null,
+            categoryId: categoryId ?? null,
+            accountName: params.accountName ?? null,
+            accountId: accountId ?? null,
+            minAmount: hasMin ? params.minAmount : null,
+            maxAmount: hasMax ? params.maxAmount : null,
+            keyword: params.keyword ?? null
+        }
+    };
+}
+
+/** 重置交易列表的所有筛选条件（恢复默认全部类型、无金额/关键词/分类/账户过滤） */
+function resetFilters() {
+    changeTypeFilter(0);
+    changeCategoryFilter('');
+    changeAccountFilter('');
+    changeAmountFilter('');
+    changeKeywordFilter('');
+    changeDateFilter(DateRange.ThisMonth.type);
+
+    return {
+        reset: true,
+        dateRange: 'this_month'
+    };
+}
+
+/** 打开批量记账弹窗（前提是至少有一个可用账户；由用户在弹窗内填写多笔交易并手动提交） */
+function openBatchAddDialog() {
+    if (allAvailableAccountsCount.value <= 0) {
+        return {
+            ui: 'none',
+            open: false,
+            needsAccount: true,
+            error: '当前还没有任何可用账户，请先到账户管理页创建至少一个账户后再批量记账。'
+        };
+    }
+
+    addMultiple();
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false
+    };
+}
+
+/** 打开账单导入弹窗（支持 CSV、Excel、微信/支付宝账单等导入，由用户选择文件并确认） */
+function openImportDialog() {
+    if (allAvailableAccountsCount.value <= 0) {
+        return {
+            ui: 'none',
+            open: false,
+            needsAccount: true,
+            error: '当前还没有任何可用账户，请先到账户管理页创建至少一个账户后再导入账单。'
+        };
+    }
+
+    importTransaction();
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false
+    };
+}
+
+/** 获取当前用户可用的账户名称、分类名称和标签名称列表，便于精准筛选或预填记账表单 */
+function getAvailableOptions() {
+    const accounts: string[] = [];
+    for (const account of allAccounts.value) {
+        if (account.hidden) {
+            continue;
+        }
+        if (account.subAccounts && account.subAccounts.length > 0) {
+            for (const sub of account.subAccounts) {
+                if (!sub.hidden) {
+                    accounts.push(sub.name);
+                }
+            }
+        } else {
+            accounts.push(account.name);
+        }
+    }
+
+    const expenseCategories: string[] = [];
+    const incomeCategories: string[] = [];
+    const transferCategories: string[] = [];
+
+    for (const cat of Object.values(allCategories.value)) {
+        if (cat.hidden || !cat.parentId || cat.parentId === '0') {
+            continue;
+        }
+        const txType = categoryTypeToTransactionType(cat.type);
+        if (txType === TransactionType.Expense) {
+            expenseCategories.push(cat.name);
+        } else if (txType === TransactionType.Income) {
+            incomeCategories.push(cat.name);
+        } else if (txType === TransactionType.Transfer) {
+            transferCategories.push(cat.name);
+        }
+    }
+
+    const tags = Object.values(allTransactionTags.value)
+        .filter(item => !item.hidden)
+        .map(item => item.name);
+
+    return {
+        accounts,
+        expenseCategories,
+        incomeCategories,
+        transferCategories,
+        tags
+    };
+}
+
+/**
+ * 快速自动记账并直接保存入库（适用于批量导入/连续记账；受 wc.pages.json 的 methodPolicies 控制，设为 auto 时允许 Agent 自动执行，无需逐条确认）
+ * @wa-policy auto
+ * @param params 记账参数：type 交易类型（expense 支出 / income 收入 / transfer 转账，默认 expense）；amount 金额（单位为元，必填且大于 0）；categoryName 分类名称（如 餐饮、交通）；accountName 账户名称（如 微信零钱、支付宝）；destinationAccountName 转账目标账户名称（仅转账必填）；tagNames 标签名称数组；comment 备注说明；date 交易日期时间（ISO 字符串如 2026-12-29 或 2026-12-29 12:30）
+ */
+async function quickAddTransaction(params: {
+    type?: 'expense' | 'income' | 'transfer';
+    amount: number;
+    categoryName?: string;
+    accountName?: string;
+    destinationAccountName?: string;
+    tagNames?: string[];
+    comment?: string;
+    date?: string;
+}) {
+    if (allAvailableAccountsCount.value <= 0) {
+        return {
+            saved: false,
+            needsAccount: true,
+            error: '当前还没有任何可用账户，无法记账。请先跳转到账户管理页（/account/list）创建至少一个账户后再记账。'
+        };
+    }
+
+    if (typeof params.amount !== 'number' || Number.isNaN(params.amount) || params.amount <= 0) {
+        return {
+            saved: false,
+            error: '金额必须为大于 0 的数字（单位为元）。'
+        };
+    }
+
+    const resolvedType = resolveTransactionType(params.type) ?? TransactionType.Expense;
+    const accountId = findAccountIdByName(params.accountName)
+        || accountsStore.allPlainAccounts.find(acc => !acc.hidden && acc.type === 1)?.id
+        || '';
+    const destinationAccountId = resolvedType === TransactionType.Transfer
+        ? findAccountIdByName(params.destinationAccountName)
+        : '0';
+
+    if (!accountId) {
+        return {
+            saved: false,
+            needsAccount: true,
+            error: '未找到可用的源账户，请指定有效的账户名称。'
+        };
+    }
+
+    if (resolvedType === TransactionType.Transfer && (!destinationAccountId || destinationAccountId === '0')) {
+        return {
+            saved: false,
+            error: '转账交易必须提供有效的目标账户名称（destinationAccountName）。'
+        };
+    }
+
+    const expectedCatType = transactionTypeToCategoryType(resolvedType);
+    const categoryId = findCategoryIdByName(params.categoryName, resolvedType)
+        || Object.values(allCategories.value).find(cat => !cat.hidden && cat.parentId && cat.parentId !== '0' && cat.type === expectedCatType)?.id
+        || '';
+
+    if (!categoryId) {
+        return {
+            saved: false,
+            error: '未找到可用的交易分类，请先在分类管理页创建对应分类。'
+        };
+    }
+
+    let unixTime = getCurrentUnixTime();
+    if (params.date) {
+        const parsedMs = Date.parse(params.date.replace(' ', 'T'));
+        if (!Number.isNaN(parsedMs)) {
+            unixTime = Math.floor(parsedMs / 1000);
+        }
+    }
+
+    const timeZone = settingsStore.appSettings.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai';
+    const utcOffset = getTimezoneOffsetMinutes(unixTime, timeZone);
+    const tx = Transaction.createNewTransaction(resolvedType, unixTime, timeZone, utcOffset);
+    const amountCents = Math.round(params.amount * 100);
+
+    tx.setCategoryId(categoryId);
+    tx.sourceAccountId = accountId;
+    tx.destinationAccountId = resolvedType === TransactionType.Transfer ? destinationAccountId : '0';
+    tx.sourceAmount = amountCents;
+    tx.destinationAmount = resolvedType === TransactionType.Transfer ? amountCents : 0;
+    tx.tagIds = findTagIdsByNames(params.tagNames).split(',').filter(Boolean);
+    tx.comment = params.comment || '';
+
+    const clientSessionId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `wa-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+    const savedTx = await transactionsStore.saveTransaction({
+        transaction: tx,
+        defaultCurrency: userDefaultCurrency.value,
+        isEdit: false,
+        clientSessionId
+    });
+
+    desktopPageStore.addToast('You have added a new transaction');
+    reload(false, false);
+
+    return {
+        saved: true,
+        transactionId: savedTx.id,
+        type: params.type || 'expense',
+        amount: params.amount,
+        accountId,
+        categoryId,
+        comment: tx.comment
+    };
+}
+
+defineExpose({
+    openAddTransactionDialog,
+    quickAddTransaction,
+    openBatchAddDialog,
+    openImportDialog,
+    filterTransactions,
+    resetFilters,
+    getAvailableOptions
+});
 </script>
 
 <style>

@@ -1,0 +1,236 @@
+{
+  "found": true,
+  "tag": "transaction-list",
+  "title": "交易账单与记账",
+  "path": "/transaction/list",
+  "description": "交易账单与记账页面，可按时间、收支类型、分类、账户、金额和关键词筛选账单，并支持预填记账、快速记账、批量记账和账单导入。",
+  "exposes": [
+    {
+      "name": "openAddTransactionDialog",
+      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; categoryName?: string; accountName?: string; destinationAccountName?: string; tagNames?: string[]; comment?: string; date?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; needsAccount: boolean; error: string; prefilled?: undefined } | { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: undefined | number; amountCents: undefined | number; categoryId: null | string; categoryMatched: boolean; accountId: null | string; accountMatched: boolean; destinationAccountId: null | string; tagIds: null | string; comment: string }; needsAccount?: undefined; error?: undefined }",
+      "description": "打开原生记账弹窗并预填交易参数（前提是至少有一个可用账户；仅预填表单，绝不自动提交，由人工核对后点击保存） param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 35 或 35.5）；categoryName 分类名称（如 餐饮、交通）；accountName 账户名称（如 微信、支付宝、现金）；destinationAccountName 转账目标账户名称（仅转账时填写）；tagNames 标签名称数组；comment 备注说明；date 交易日期时间（ISO 字符串如 2026-12-12 或 2026-12-12 12:30）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              },
+              "categoryName": {
+                "type": "string"
+              },
+              "accountName": {
+                "type": "string"
+              },
+              "destinationAccountName": {
+                "type": "string"
+              },
+              "tagNames": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "comment": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "preset"
+        ]
+      },
+      "paramNames": [
+        "preset"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "quickAddTransaction",
+      "signature": "(params: { type?: \"expense\" | \"income\" | \"transfer\"; amount: number; categoryName?: string; accountName?: string; destinationAccountName?: string; tagNames?: string[]; comment?: string; date?: string }) => Promise<{ saved: boolean; needsAccount: boolean; error: string; transactionId?: undefined; type?: undefined; amount?: undefined; accountId?: undefined; categoryId?: undefined; comment?: undefined } | { saved: boolean; error: string; needsAccount?: undefined; transactionId?: undefined; type?: undefined; amount?: undefined; accountId?: undefined; categoryId?: undefined; comment?: undefined } | { saved: boolean; transactionId: string; type: \"expense\" | \"income\" | \"transfer\"; amount: number; accountId: string; categoryId: string; comment: string; needsAccount?: undefined; error?: undefined }>",
+      "description": "快速自动记账并直接保存入库（适用于批量导入/连续记账；受 wc.pages.json 的 methodPolicies 控制，设为 auto 时允许 Agent 自动执行，无需逐条确认） param params 记账参数：type 交易类型（expense 支出 / income 收入 / transfer 转账，默认 expense）；amount 金额（单位为元，必填且大于 0）；categoryName 分类名称（如 餐饮、交通）；accountName 账户名称（如 微信零钱、支付宝）；destinationAccountName 转账目标账户名称（仅转账必填）；tagNames 标签名称数组；comment 备注说明；date 交易日期时间（ISO 字符串如 2026-12-29 或 2026-12-29 12:30）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "params": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              },
+              "categoryName": {
+                "type": "string"
+              },
+              "accountName": {
+                "type": "string"
+              },
+              "destinationAccountName": {
+                "type": "string"
+              },
+              "tagNames": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "comment": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount"
+            ]
+          }
+        },
+        "required": [
+          "params"
+        ]
+      },
+      "paramNames": [
+        "params"
+      ],
+      "policies": [
+        "auto"
+      ]
+    },
+    {
+      "name": "openBatchAddDialog",
+      "signature": "() => { ui: string; open: boolean; needsAccount: boolean; error: string; autoSubmitted?: undefined } | { ui: string; open: boolean; autoSubmitted: boolean; needsAccount?: undefined; error?: undefined }",
+      "description": "打开批量记账弹窗（前提是至少有一个可用账户；由用户在弹窗内填写多笔交易并手动提交）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "openImportDialog",
+      "signature": "() => { ui: string; open: boolean; needsAccount: boolean; error: string; autoSubmitted?: undefined } | { ui: string; open: boolean; autoSubmitted: boolean; needsAccount?: undefined; error?: undefined }",
+      "description": "打开账单导入弹窗（支持 CSV、Excel、微信/支付宝账单等导入，由用户选择文件并确认）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "filterTransactions",
+      "signature": "(params: { dateRange?: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; type?: \"expense\" | \"income\" | \"transfer\" | \"all\"; categoryName?: string; accountName?: string; minAmount?: number; maxAmount?: number; keyword?: string }) => { applied: { dateRange: null | \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; type: null | \"expense\" | \"income\" | \"transfer\" | \"all\"; categoryName: null | string; categoryId: null | string; accountName: null | string; accountId: null | string; minAmount: undefined | null | number; maxAmount: undefined | null | number; keyword: null | string } }",
+      "description": "按条件筛选交易账单列表（支持时间范围、收支类型、分类、账户、金额区间、备注关键词） param params 筛选参数：dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；type 交易类型（all / expense / income / transfer）；categoryName 分类名称；accountName 账户名称；minAmount 最小金额（单位为元，如 100）；maxAmount 最大金额（单位为元，如 500）；keyword 备注关键词",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "params": {
+            "type": "object",
+            "properties": {
+              "dateRange": {
+                "type": "string",
+                "enum": [
+                  "today",
+                  "all",
+                  "yesterday",
+                  "last_7_days",
+                  "last_30_days",
+                  "this_week",
+                  "last_week",
+                  "this_month",
+                  "last_month",
+                  "this_year",
+                  "last_year"
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer",
+                  "all"
+                ]
+              },
+              "categoryName": {
+                "type": "string"
+              },
+              "accountName": {
+                "type": "string"
+              },
+              "minAmount": {
+                "type": "number"
+              },
+              "maxAmount": {
+                "type": "number"
+              },
+              "keyword": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "params"
+        ]
+      },
+      "paramNames": [
+        "params"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "resetFilters",
+      "signature": "() => { reset: boolean; dateRange: string }",
+      "description": "重置交易列表的所有筛选条件（恢复默认全部类型、无金额/关键词/分类/账户过滤）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "getAvailableOptions",
+      "signature": "() => { accounts: string[]; expenseCategories: string[]; incomeCategories: string[]; transferCategories: string[]; tags: string[] }",
+      "description": "获取当前用户可用的账户名称、分类名称和标签名称列表，便于精准筛选或预填记账表单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}

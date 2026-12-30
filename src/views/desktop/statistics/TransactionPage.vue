@@ -1,4 +1,5 @@
 <template>
+    <!-- @description 统计与图表分析页面：支持切换分类分析、收支趋势、资产趋势，配置图表类型、统计维度、时间范围并读取当前图表汇总 -->
     <main-page-layout>
         <template #nav-items>
             <div class="mb-2">
@@ -490,7 +491,7 @@ import AccountFilterSettingsDialog from '@/views/desktop/common/dialogs/AccountF
 import CategoryFilterSettingsDialog from '@/views/desktop/common/dialogs/CategoryFilterSettingsDialog.vue';
 import TransactionTagFilterSettingsDialog from '@/views/desktop/common/dialogs/TransactionTagFilterSettingsDialog.vue';
 
-import { ref, computed, useTemplateRef } from 'vue';
+import { ref, computed, useTemplateRef, nextTick } from 'vue';
 import { useRouter, onBeforeRouteUpdate } from 'vue-router';
 import { useTheme } from 'vuetify';
 
@@ -1342,6 +1343,190 @@ onBeforeRouteUpdate((to) => {
 });
 
 init(props);
+
+/**
+ * 切换统计分析视图、图表类型、数据维度、聚合粒度与时间范围，并等待数据加载完成后直接返回最新统计摘要（一步到位，无需再额外调用 getStatisticsSummary）
+ * @wa-policy read
+ * @param params 视图参数：analysisType 分析模式（categorical 分类分析 / trend 收支趋势 / asset_trends 资产趋势）；chartDataType 统计维度（overview 总览 / expense_by_category 按分类支出 / expense_by_account 按账户支出 / income_by_category 按分类收入 / income_by_account 按账户收入 / total_expense 总支出趋势 / total_income 总收入趋势 / net_income 净收入趋势 / net_worth 净资产趋势 / total_assets 总资产 / total_liabilities 总负债）；chartType 图表样式（pie 饼图 / bar 条形图 / column 柱状图 / area 面积折线图 / radar 雷达图）；aggregationType 时间聚合粒度（day 按日，仅资产趋势支持 / month 按月 / quarter 按季 / year 按年 / fiscal_year 按财年）；dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；keyword 备注关键词过滤
+ */
+async function setStatisticsView(params: {
+    analysisType?: 'categorical' | 'trend' | 'asset_trends';
+    chartDataType?: 'overview' | 'expense_by_category' | 'expense_by_account' | 'income_by_category' | 'income_by_account' | 'total_expense' | 'total_income' | 'net_income' | 'net_worth' | 'total_assets' | 'total_liabilities';
+    chartType?: 'pie' | 'bar' | 'column' | 'area' | 'radar';
+    aggregationType?: 'day' | 'month' | 'quarter' | 'year' | 'fiscal_year';
+    dateRange?: 'all' | 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'this_year' | 'last_year';
+    keyword?: string;
+}) {
+    if (params.analysisType) {
+        const analysisMap: Record<string, StatisticsAnalysisType> = {
+            categorical: StatisticsAnalysisType.CategoricalAnalysis,
+            trend: StatisticsAnalysisType.TrendAnalysis,
+            asset_trends: StatisticsAnalysisType.AssetTrends
+        };
+        const targetAnalysis = analysisMap[params.analysisType];
+        if (targetAnalysis !== undefined) {
+            setAnalysisType(targetAnalysis);
+        }
+    }
+
+    if (params.chartDataType) {
+        const dataTypeMap: Record<string, number> = {
+            overview: ChartDataType.Overview.type,
+            expense_by_category: ChartDataType.ExpenseByPrimaryCategory.type,
+            expense_by_account: ChartDataType.ExpenseByAccount.type,
+            income_by_category: ChartDataType.IncomeByPrimaryCategory.type,
+            income_by_account: ChartDataType.IncomeByAccount.type,
+            total_expense: ChartDataType.TotalExpense.type,
+            total_income: ChartDataType.TotalIncome.type,
+            net_income: ChartDataType.NetIncome.type,
+            net_worth: ChartDataType.NetWorth.type,
+            total_assets: ChartDataType.AccountTotalAssets.type,
+            total_liabilities: ChartDataType.AccountTotalLiabilities.type
+        };
+        const targetDataType = dataTypeMap[params.chartDataType];
+        if (targetDataType !== undefined) {
+            setChartDataType(targetDataType);
+        }
+    }
+
+    if (params.chartType) {
+        if (analysisType.value === StatisticsAnalysisType.CategoricalAnalysis) {
+            const chartMap: Record<string, number> = {
+                pie: CategoricalChartType.Pie.type,
+                bar: CategoricalChartType.Bar.type,
+                column: CategoricalChartType.Bar.type,
+                radar: CategoricalChartType.Radar.type
+            };
+            const targetChart = chartMap[params.chartType];
+            if (targetChart !== undefined) {
+                setChartType(targetChart);
+            }
+        } else {
+            const chartMap: Record<string, number> = {
+                area: TrendChartType.Area.type,
+                column: TrendChartType.Column.type,
+                bar: TrendChartType.Column.type
+            };
+            const targetChart = chartMap[params.chartType];
+            if (targetChart !== undefined) {
+                setChartType(targetChart);
+            }
+        }
+    }
+
+    if (params.aggregationType) {
+        const aggMap: Record<string, number> = {
+            day: ChartDateAggregationType.Day.type,
+            month: ChartDateAggregationType.Month.type,
+            quarter: ChartDateAggregationType.Quarter.type,
+            year: ChartDateAggregationType.Year.type,
+            fiscal_year: ChartDateAggregationType.FiscalYear.type
+        };
+        const targetAgg = aggMap[params.aggregationType];
+        if (targetAgg !== undefined) {
+            if (analysisType.value === StatisticsAnalysisType.TrendAnalysis) {
+                setTrendDateAggregationType(targetAgg);
+            } else if (analysisType.value === StatisticsAnalysisType.AssetTrends) {
+                setAssetTrendsDateAggregationType(targetAgg);
+            }
+        }
+    }
+
+    if (params.dateRange) {
+        const dateMap: Record<string, number> = {
+            all: DateRange.All.type,
+            today: DateRange.Today.type,
+            yesterday: DateRange.Yesterday.type,
+            last_7_days: DateRange.LastSevenDays.type,
+            last_30_days: DateRange.LastThirtyDays.type,
+            this_week: DateRange.ThisWeek.type,
+            last_week: DateRange.LastWeek.type,
+            this_month: DateRange.ThisMonth.type,
+            last_month: DateRange.LastMonth.type,
+            this_year: DateRange.ThisYear.type,
+            last_year: DateRange.LastYear.type
+        };
+        const targetDate = dateMap[params.dateRange];
+        if (targetDate !== undefined) {
+            setDateFilter(targetDate);
+        }
+    }
+
+    if (params.keyword !== undefined) {
+        setKeywordFilter(params.keyword);
+    }
+
+    // Wait for route update / reload & chart render so summary is immediately fresh
+    const reloadPromise = reload(false);
+    if (reloadPromise) {
+        await reloadPromise.catch(() => undefined);
+    }
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 120));
+
+    return {
+        applied: {
+            analysisType: params.analysisType ?? null,
+            chartDataType: params.chartDataType ?? null,
+            chartType: params.chartType ?? null,
+            aggregationType: params.aggregationType ?? null,
+            dateRange: params.dateRange ?? null,
+            keyword: params.keyword ?? null
+        },
+        summary: getStatisticsSummary()
+    };
+}
+
+/**
+ * 获取当前统计页面展示的数据摘要（分类分析返回总金额与前 10 项明细；收支趋势与资产趋势返回逐月/逐期时间序列数据表）
+ * @wa-policy read
+ */
+function getStatisticsSummary() {
+    if (analysisType.value === StatisticsAnalysisType.TrendAnalysis) {
+        const exported = monthlyTrendsChart.value?.exportData();
+        return {
+            analysisType: 'trend',
+            currency: defaultCurrency.value,
+            dateAggregationType: trendDateAggregationType.value,
+            headers: exported?.headers || [],
+            rows: (exported?.data || []).slice(0, 24)
+        };
+    }
+
+    if (analysisType.value === StatisticsAnalysisType.AssetTrends) {
+        const exported = dailyTrendsChart.value?.exportData();
+        return {
+            analysisType: 'asset_trends',
+            currency: defaultCurrency.value,
+            dateAggregationType: assetTrendsDateAggregationType.value,
+            headers: exported?.headers || [],
+            rows: (exported?.data || []).slice(0, 31)
+        };
+    }
+
+    const items = (categoricalAnalysisData.value?.items || [])
+        .filter(item => !item.hidden)
+        .slice(0, 10)
+        .map(item => ({
+            name: item.name,
+            amount: formatAmountToWesternArabicNumeralsWithoutDigitGrouping(item.value, defaultCurrency.value),
+            percent: Number(item.percent.toFixed(2))
+        }));
+
+    return {
+        analysisType: 'categorical',
+        currency: defaultCurrency.value,
+        totalAmount: categoricalAnalysisData.value
+            ? formatAmountToWesternArabicNumeralsWithoutDigitGrouping(categoricalAnalysisData.value.value, defaultCurrency.value)
+            : null,
+        topItems: items
+    };
+}
+
+defineExpose({
+    setStatisticsView,
+    getStatisticsSummary
+});
 </script>
 
 <style>

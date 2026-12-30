@@ -148,7 +148,7 @@ const isCategoryModified = computed<boolean>(() => {
     }
 });
 
-function open(options: { id?: string; parentId?: string; type?: CategoryType; currentCategory?: TransactionCategory, color?: ColorValue, icon?: string }): Promise<TransactionCategoryEditResponse> {
+function open(options: { id?: string; parentId?: string; type?: CategoryType; currentCategory?: TransactionCategory, color?: ColorValue, icon?: string, name?: string, comment?: string }): Promise<TransactionCategoryEditResponse> {
     showState.value = true;
     loading.value = true;
     submitting.value = false;
@@ -206,6 +206,14 @@ function open(options: { id?: string; parentId?: string; type?: CategoryType; cu
         if (options.icon) {
             initCategory.value.icon = options.icon;
             category.value.icon = initCategory.value.icon;
+        }
+
+        if (options.name) {
+            category.value.name = options.name;
+        }
+
+        if (options.comment) {
+            category.value.comment = options.comment;
         }
 
         clientSessionId.value = generateRandomUUID();

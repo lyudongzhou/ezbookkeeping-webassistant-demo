@@ -1,0 +1,123 @@
+{
+  "found": true,
+  "tag": "account-list",
+  "title": "账户与资产管理",
+  "path": "/account/list",
+  "description": "账户与资产管理页面，用于查看净资产、总资产、总负债及各分类账户列表，切换账户分类，打开新增账户弹窗并预填信息，以及查看指定账户的对账单。",
+  "exposes": [
+    {
+      "name": "switchAccountCategory",
+      "signature": "(category: \"cash\" | \"checking\" | \"savings\" | \"credit_card\" | \"virtual\" | \"debt\" | \"receivables\" | \"deposit\" | \"investment\") => { activeCategory: \"cash\" | \"checking\" | \"savings\" | \"credit_card\" | \"virtual\" | \"debt\" | \"receivables\" | \"deposit\" | \"investment\"; applied: boolean }",
+      "description": "切换账户列表左侧的账户分类标签页 param category 账户分类（cash 现金 / checking 活期 / savings 储蓄 / credit_card 信用卡 / virtual 虚拟账户如微信支付宝 / debt 负债 / receivables 应收款 / deposit 定期存款 / investment 投资账户）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "checking",
+              "savings",
+              "credit_card",
+              "virtual",
+              "debt",
+              "receivables",
+              "deposit",
+              "investment"
+            ]
+          }
+        },
+        "required": [
+          "category"
+        ]
+      },
+      "paramNames": [
+        "category"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "openAddAccountDialog",
+      "signature": "(preset: { name?: string; category?: \"cash\" | \"checking\" | \"savings\" | \"credit_card\" | \"virtual\" | \"debt\" | \"receivables\" | \"deposit\" | \"investment\"; balance?: number; comment?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { name: string; category: string; balance: null | number; comment: string } }",
+      "description": "打开原生新增账户弹窗并预填账户信息（仅预填表单，绝不自动提交，由人工核对后点击保存） param preset 预填参数：name 账户名称（如 招商银行卡、微信零钱）；category 账户分类（cash / checking / savings / credit_card / virtual / debt / receivables / deposit / investment）；balance 初始余额（单位为元，如 1000 或 500.5）；comment 备注说明",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "cash",
+                  "checking",
+                  "savings",
+                  "credit_card",
+                  "virtual",
+                  "debt",
+                  "receivables",
+                  "deposit",
+                  "investment"
+                ]
+              },
+              "balance": {
+                "type": "number"
+              },
+              "comment": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "preset"
+        ]
+      },
+      "paramNames": [
+        "preset"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
+      "name": "openReconciliationDialog",
+      "signature": "(accountName: string) => { open: boolean; matched: boolean; error: string; ui?: undefined; accountName?: undefined; accountId?: undefined } | { ui: string; open: boolean; matched: boolean; accountName: string; accountId: string; error?: undefined }",
+      "description": "打开指定账户的对账单弹窗 param accountName 账户名称（支持模糊匹配，如 微信、招商银行）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "accountName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountName"
+        ]
+      },
+      "paramNames": [
+        "accountName"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
+      "name": "getAccountsSummary",
+      "signature": "() => { netAssets: string; totalAssets: string; totalLiabilities: string; accountCount: number; accounts: { name: string; category: number; currency: string; balance: string; isSubAccount: boolean }[] }",
+      "description": "获取当前资产概览（净资产、总资产、总负债）与所有可见账户清单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "policies": [
+        "read"
+      ]
+    }
+  ]
+}
