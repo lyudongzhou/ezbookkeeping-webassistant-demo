@@ -46,7 +46,7 @@
                 </div>
             </header>
 
-            <div class="ov-body">
+            <div class="ov-body" :class="{ 'no-pad': ov.type !== 'tx-delete' }">
                 <component
                     :is="getOverlayRenderer(ov.type)"
                     v-if="getOverlayRenderer(ov.type)"
@@ -309,6 +309,10 @@ onBeforeUnmount(() => {
     padding: 16px;
     overflow-y: auto;
     flex: 1;
+}
+
+.ov-body.no-pad {
+    padding: 0;
 }
 
 .ov-missing {

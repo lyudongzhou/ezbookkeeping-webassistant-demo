@@ -1,7 +1,7 @@
 <template>
-    <v-dialog width="1000" :persistent="loading || submitting || recognizing || isTransactionModified" v-model="showState">
+    <dialog-shell :embedded="embedded" width="1000" :persistent="loading || submitting || recognizing || isTransactionModified" v-model="showState">
         <two-column-dialog-layout :disabled="loading || submitting || recognizing" :loading="loading"
-                                  :title="tt(title)" :cancel-button-title="tt(cancelButtonTitle)"
+                                  :title="tt(title)" :cancel-button-title="embedded ? '' : tt(cancelButtonTitle)"
                                   @cancel="cancel">
             <template #after-title>
                 <v-btn density="compact" color="default" variant="text" class="ms-2" :icon="true"
@@ -476,7 +476,7 @@
                 </v-btn-group>
             </template>
         </two-column-dialog-layout>
-    </v-dialog>
+    </dialog-shell>
 
     <v-dialog width="600" v-model="showPasteTextDialog">
         <one-column-dialog-layout content-class="pa-0" :disabled="recognizing"
@@ -506,6 +506,7 @@
 <script setup lang="ts">
 import MapView from '@/components/common/MapView.vue';
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import DialogShell from '@/components/desktop/overlay/DialogShell.vue';
 
 import { ref, computed, useTemplateRef, watch, nextTick } from 'vue';
 
@@ -577,8 +578,21 @@ import {
     mdiFullscreen
 } from '@mdi/js';
 
+export interface TransactionEditPatch {
+    type?: number;
+    time?: number;
+    amount?: number;
+    categoryId?: string;
+    accountId?: string;
+    destinationAccountId?: string;
+    tagIds?: string[];
+    comment?: string;
+}
+
 export interface TransactionEditOptions extends SetTransactionOptions {
     id?: string;
+    initialMode?: 'view' | 'edit';
+    patch?: TransactionEditPatch;
     templateType?: number;
     template?: TransactionTemplate;
     currentTransaction?: Transaction;
@@ -599,6 +613,11 @@ const props = defineProps<{
     type: TransactionEditPageType;
     persistent?: boolean;
     show?: boolean;
+    embedded?: boolean;
+}>();
+
+const emit = defineEmits<{
+    (e: 'close'): void;
 }>();
 
 const { tt, formatCoordinate } = useI18n();
@@ -830,10 +849,17 @@ function open(options: TransactionEditOptions): Promise<TransactionEditResponse 
         }
 
         if (props.type === TransactionEditPageType.Transaction && options && options.id && responses[3] && responses[3] instanceof Transaction) {
-            const transaction: Transaction = responses[3];
-            setTransactionModel(transaction, options, true);
-            initTransaction.value = Transaction.of(transaction);
-            originalTransactionEditable.value = transaction.editable;
+            const loadedTransaction: Transaction = responses[3];
+            setTransactionModel(loadedTransaction, options, true);
+            initTransaction.value = Transaction.of(loadedTransaction);
+            originalTransactionEditable.value = loadedTransaction.editable;
+
+            if (options.initialMode === 'edit' && loadedTransaction.editable) {
+                mode.value = TransactionEditPageMode.Edit;
+            }
+            if (options.patch) {
+                applyPatch(options.patch);
+            }
         } else if (props.type === TransactionEditPageType.Template && options && options.id && responses[3] && responses[3] instanceof TransactionTemplate) {
             const template: TransactionTemplate = responses[3];
             setTransactionModel(template, options, false);
@@ -1285,6 +1311,42 @@ function onShowDateTimeError(error: string): void {
     desktopPageStore.addErrorToast(error);
 }
 
+function applyPatch(patch: TransactionEditPatch): void {
+    if (patch.type && patch.type >= TransactionType.Income && patch.type <= TransactionType.Transfer) {
+        transaction.value.type = patch.type;
+    }
+    if (typeof patch.time === 'number' && !Number.isNaN(patch.time)) {
+        transaction.value.time = patch.time;
+    }
+    if (typeof patch.amount === 'number' && !Number.isNaN(patch.amount)) {
+        transaction.value.sourceAmount = patch.amount;
+        if (transaction.value.type === TransactionType.Transfer) {
+            transaction.value.destinationAmount = patch.amount;
+        }
+    }
+    if (patch.categoryId) {
+        transaction.value.setCategoryId(patch.categoryId);
+    }
+    if (patch.accountId) {
+        transaction.value.sourceAccountId = patch.accountId;
+    }
+    if (patch.destinationAccountId) {
+        transaction.value.destinationAccountId = patch.destinationAccountId;
+    }
+    if (Array.isArray(patch.tagIds)) {
+        transaction.value.tagIds = [...patch.tagIds];
+    }
+    if (typeof patch.comment === 'string') {
+        transaction.value.comment = patch.comment;
+    }
+}
+
+watch(showState, (next, prev) => {
+    if (prev && !next) {
+        emit('close');
+    }
+});
+
 watch(activeTab, (newValue) => {
     if (newValue === 'map') {
         nextTick(() => {
@@ -1294,7 +1356,8 @@ watch(activeTab, (newValue) => {
 });
 
 defineExpose({
-    open
+    open,
+    applyPatch
 });
 </script>
 

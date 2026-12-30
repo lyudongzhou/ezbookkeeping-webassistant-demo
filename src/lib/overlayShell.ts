@@ -1,4 +1,4 @@
-import TransactionOverlayForm from '@/components/desktop/overlay/TransactionOverlayForm.vue';
+import TransactionEditOverlayAdapter from '@/components/desktop/overlay/TransactionEditOverlayAdapter.vue';
 import TransactionDeleteOverlay from '@/components/desktop/overlay/TransactionDeleteOverlay.vue';
 import {
     registerOverlayRenderer,
@@ -14,9 +14,9 @@ let registered = false;
 export function ensureDefaultOverlayRenderers(): void {
     if (registered) return;
     registered = true;
-    registerOverlayRenderer('tx-detail', TransactionOverlayForm);
-    registerOverlayRenderer('tx-add', TransactionOverlayForm);
-    registerOverlayRenderer('tx-edit', TransactionOverlayForm);
+    registerOverlayRenderer('tx-detail', TransactionEditOverlayAdapter);
+    registerOverlayRenderer('tx-add', TransactionEditOverlayAdapter);
+    registerOverlayRenderer('tx-edit', TransactionEditOverlayAdapter);
     registerOverlayRenderer('tx-delete', TransactionDeleteOverlay);
 }
 

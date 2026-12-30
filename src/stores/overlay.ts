@@ -133,7 +133,7 @@ export function openOverlay(options: OpenOverlayOptions) {
         };
     }
 
-    const width = options.width ?? (type === 'tx-delete' ? 420 : 500);
+    const width = options.width ?? (type === 'tx-delete' ? 420 : 920);
     const pos = computeInitialPosition(overlays.length, width);
     const id = options.id || `ov-${type}-${Date.now().toString(36)}-${idSeq++}`;
 
