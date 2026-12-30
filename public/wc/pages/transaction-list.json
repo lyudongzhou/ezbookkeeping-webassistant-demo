@@ -3,7 +3,7 @@
   "tag": "transaction-list",
   "title": "交易账单与记账",
   "path": "/transaction/list",
-  "description": "交易账单与记账页面，可按时间、收支类型、分类、账户、金额和关键词筛选账单，并支持预填记账、快速记账、批量记账和账单导入。",
+  "description": "交易账单与记账页面：可按时间、收支类型、分类、账户、标签和关键词筛选查看账单汇总与明细，并支持预填记账、批量记账、账单导入及编辑删除交易。",
   "exposes": [
     {
       "name": "openAddTransactionDialog",
@@ -62,8 +62,30 @@
       ]
     },
     {
+      "name": "openEditTransactionDialog",
+      "signature": "(transactionId: string) => { ui: string; open: boolean; error: string; autoSubmitted?: undefined; transactionId?: undefined } | { ui: string; open: boolean; autoSubmitted: boolean; transactionId: string; error?: undefined }",
+      "description": "打开指定交易的原生编辑/删除弹窗，供用户核对修改或删除（绝不自动提交） param transactionId 交易 ID（可通过 filterTransactions 或 getTransactionsSummary 获取）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "transactionId"
+        ]
+      },
+      "paramNames": [
+        "transactionId"
+      ],
+      "policies": [
+        "confirm"
+      ]
+    },
+    {
       "name": "quickAddTransaction",
-      "signature": "(params: { type?: \"expense\" | \"income\" | \"transfer\"; amount: number; categoryName?: string; accountName?: string; destinationAccountName?: string; tagNames?: string[]; comment?: string; date?: string }) => Promise<{ saved: boolean; needsAccount: boolean; error: string; transactionId?: undefined; type?: undefined; amount?: undefined; accountId?: undefined; categoryId?: undefined; comment?: undefined } | { saved: boolean; error: string; needsAccount?: undefined; transactionId?: undefined; type?: undefined; amount?: undefined; accountId?: undefined; categoryId?: undefined; comment?: undefined } | { saved: boolean; transactionId: string; type: \"expense\" | \"income\" | \"transfer\"; amount: number; accountId: string; categoryId: string; comment: string; needsAccount?: undefined; error?: undefined }>",
+      "signature": "(params: { type?: \"expense\" | \"income\" | \"transfer\"; amount: number; categoryName?: string; accountName?: string; destinationAccountName?: string; tagNames?: string[]; comment?: string; date?: string }) => Promise<{ saved: boolean; needsAccount: boolean; error: string; transactionId?: undefined; type?: undefined; amount?: undefined; date?: undefined; accountId?: undefined; accountName?: undefined; accountMatched?: undefined; destinationAccountName?: undefined; categoryId?: undefined; categoryName?: undefined; categoryMatched?: undefined; comment?: undefined } | { saved: boolean; error: string; needsAccount?: undefined; transactionId?: undefined; type?: undefined; amount?: undefined; date?: undefined; accountId?: undefined; accountName?: undefined; accountMatched?: undefined; destinationAccountName?: undefined; categoryId?: undefined; categoryName?: undefined; categoryMatched?: undefined; comment?: undefined } | { saved: boolean; transactionId: string; type: \"expense\" | \"income\" | \"transfer\"; amount: number; date: string; accountId: string; accountName: string; accountMatched: boolean; destinationAccountName: string; categoryId: string; categoryName: string; categoryMatched: boolean; comment: string; needsAccount?: undefined; error?: undefined }>",
       "description": "快速自动记账并直接保存入库（适用于批量导入/连续记账；受 wc.pages.json 的 methodPolicies 控制，设为 auto 时允许 Agent 自动执行，无需逐条确认） param params 记账参数：type 交易类型（expense 支出 / income 收入 / transfer 转账，默认 expense）；amount 金额（单位为元，必填且大于 0）；categoryName 分类名称（如 餐饮、交通）；accountName 账户名称（如 微信零钱、支付宝）；destinationAccountName 转账目标账户名称（仅转账必填）；tagNames 标签名称数组；comment 备注说明；date 交易日期时间（ISO 字符串如 2026-12-29 或 2026-12-29 12:30）",
       "inputSchema": {
         "type": "object",
@@ -146,8 +168,8 @@
     },
     {
       "name": "filterTransactions",
-      "signature": "(params: { dateRange?: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; type?: \"expense\" | \"income\" | \"transfer\" | \"all\"; categoryName?: string; accountName?: string; minAmount?: number; maxAmount?: number; keyword?: string }) => { applied: { dateRange: null | \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; type: null | \"expense\" | \"income\" | \"transfer\" | \"all\"; categoryName: null | string; categoryId: null | string; accountName: null | string; accountId: null | string; minAmount: undefined | null | number; maxAmount: undefined | null | number; keyword: null | string } }",
-      "description": "按条件筛选交易账单列表（支持时间范围、收支类型、分类、账户、金额区间、备注关键词） param params 筛选参数：dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；type 交易类型（all / expense / income / transfer）；categoryName 分类名称；accountName 账户名称；minAmount 最小金额（单位为元，如 100）；maxAmount 最大金额（单位为元，如 500）；keyword 备注关键词",
+      "signature": "(params: { dateRange?: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; startDate?: string; endDate?: string; type?: \"expense\" | \"income\" | \"transfer\" | \"all\"; categoryName?: string; accountName?: string; tagNames?: string[]; minAmount?: number; maxAmount?: number; keyword?: string; limit?: number }) => Promise<{ applied: { dateRange: null | \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; startDate: null | string; endDate: null | string; type: null | \"expense\" | \"income\" | \"transfer\" | \"all\"; categoryName: null | string; categoryId: null | string; accountName: null | string; accountId: null | string; tagNames: null | string[]; tagFilterApplied: null | string; minAmount: undefined | null | number; maxAmount: undefined | null | number; keyword: null | string }; summary: { currency: string; totalCount: number; returnedCount: number; truncated: boolean; totalIncomeYuan: number; totalExpenseYuan: number; netIncomeYuan: number; transactions: { id: string; date: string; type: \"expense\" | \"income\" | \"transfer\" | \"balance_modification\"; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string; }[] } }>",
+      "description": "按条件筛选交易账单列表并等待加载完成后直接返回筛选汇总与明细（一步到位，无需再额外调用 getTransactionsSummary） param params 筛选参数：dateRange 预设时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；startDate 自定义开始日期（如 2026-10-01）；endDate 自定义结束日期（如 2026-11-15）；type 交易类型（all / expense / income / transfer）；categoryName 分类名称；accountName 账户名称；tagNames 标签名称数组；minAmount 最小金额（单位为元，如 100）；maxAmount 最大金额（单位为元，如 500）；keyword 备注关键词；limit 返回的最大明细条数（默认 30）",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -170,6 +192,12 @@
                   "last_year"
                 ]
               },
+              "startDate": {
+                "type": "string"
+              },
+              "endDate": {
+                "type": "string"
+              },
               "type": {
                 "type": "string",
                 "enum": [
@@ -185,6 +213,12 @@
               "accountName": {
                 "type": "string"
               },
+              "tagNames": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "minAmount": {
                 "type": "number"
               },
@@ -193,6 +227,9 @@
               },
               "keyword": {
                 "type": "string"
+              },
+              "limit": {
+                "type": "number"
               }
             }
           }
@@ -209,9 +246,28 @@
       ]
     },
     {
+      "name": "getTransactionsSummary",
+      "signature": "(limit?: number) => { currency: string; totalCount: number; returnedCount: number; truncated: boolean; totalIncomeYuan: number; totalExpenseYuan: number; netIncomeYuan: number; transactions: { id: string; date: string; type: \"expense\" | \"income\" | \"transfer\" | \"balance_modification\"; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string }[] }",
+      "description": "获取当前筛选结果下的交易账单汇总与明细列表（包含总条数、总收入、总支出、净结余及前 N 条含日期/账户/分类/标签/备注的明细） param limit 返回的最大明细条数，默认 30，上限 100",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          }
+        }
+      },
+      "paramNames": [
+        "limit"
+      ],
+      "policies": [
+        "read"
+      ]
+    },
+    {
       "name": "resetFilters",
-      "signature": "() => { reset: boolean; dateRange: string }",
-      "description": "重置交易列表的所有筛选条件（恢复默认全部类型、无金额/关键词/分类/账户过滤）",
+      "signature": "() => Promise<{ reset: boolean; dateRange: string; summary: { currency: string; totalCount: number; returnedCount: number; truncated: boolean; totalIncomeYuan: number; totalExpenseYuan: number; netIncomeYuan: number; transactions: { id: string; date: string; type: \"expense\" | \"income\" | \"transfer\" | \"balance_modification\"; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string; }[] } }>",
+      "description": "重置交易列表的所有筛选条件（恢复默认全部类型、无金额/关键词/分类/账户/标签过滤），并返回重置后的本月交易摘要",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -233,6 +289,6 @@
       ]
     }
   ],
-  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
-  "_sig": "ed25519:ezbookkeeping-dev:KYk0ocwJPyRO8UiVfktyfyHvnvPb7m8V4qMfqIGS36qVJRgtiohNIjKu8q6bhpR4t0Q259WnXsekp0B+6+RFAQ=="
+  "manifestHash": "1369d9051b26873c7f640fc54a8e4ec15d159f3df793ebaf366df9f2abfb3e9a",
+  "_sig": "ed25519:ezbookkeeping-dev:26bskqtPjerhhe9S23IsbwH6fHlNa8IQWU3qc/TflGR3fCIXENVLDAbeMyDllw2Bt8JH5zPFW0HMgmIYom//CA=="
 }

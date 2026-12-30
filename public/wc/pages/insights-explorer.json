@@ -34,8 +34,8 @@
     },
     {
       "name": "setDateRange",
-      "signature": "(dateRange: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\") => { dateRange: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; applied: boolean }",
-      "description": "设置洞察探索的时间范围 param dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）",
+      "signature": "(dateRange: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\") => Promise<{ dateRange: \"today\" | \"all\" | \"yesterday\" | \"last_7_days\" | \"last_30_days\" | \"this_week\" | \"last_week\" | \"this_month\" | \"last_month\" | \"this_year\" | \"last_year\"; applied: boolean; summary: { activeTab: \"query\" | \"table\" | \"chart\"; dateRangeName: string; currentExploration: { id: string | null; name: string }; savedExplorations: { id: string; name: string; }[]; matchedTransactionCount: number; returnedCount: number; truncated: boolean; totalIncomeYuan: number; totalExpenseYuan: number; netIncomeYuan: number; sampleTransactions: { id: string; date: string; type: string; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string; }[] } }>",
+      "description": "设置洞察探索的时间范围，并等待数据加载完成后直接返回最新筛选结果摘要 param dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -69,8 +69,8 @@
     },
     {
       "name": "selectExploration",
-      "signature": "(nameOrId?: string) => { selected: string; id: string; matched?: undefined; error?: undefined } | { selected: null; matched: boolean; error: string; id?: undefined } | { selected: string; id: string; matched: boolean; error?: undefined }",
-      "description": "加载指定的已保存洞察探索视图，或新建空白探索 param nameOrId 探索名称或 ID（不传或传 new 则新建空白探索）",
+      "signature": "(nameOrId?: string) => Promise<{ selected: string; id: string; summary: { activeTab: \"query\" | \"table\" | \"chart\"; dateRangeName: string; currentExploration: { id: string | null; name: string }; savedExplorations: { id: string; name: string; }[]; matchedTransactionCount: number; returnedCount: number; truncated: boolean; totalIncomeYuan: number; totalExpenseYuan: number; netIncomeYuan: number; sampleTransactions: { id: string; date: string; type: string; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string; }[] }; matched?: undefined; error?: undefined } | { selected: null; matched: boolean; error: string; id?: undefined; summary?: undefined } | { selected: string; id: string; matched: boolean; summary: { activeTab: \"query\" | \"table\" | \"chart\"; dateRangeName: string; currentExploration: { id: string | null; name: string }; savedExplorations: { id: string; name: string; }[]; matchedTransactionCount: number; returnedCount: number; truncated: boolean; totalIncomeYuan: number; totalExpenseYuan: number; netIncomeYuan: number; sampleTransactions: { id: string; date: string; type: string; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string; }[] }; error?: undefined }>",
+      "description": "加载指定的已保存洞察探索视图，或新建空白探索，并等待加载完成后返回最新摘要 param nameOrId 探索名称或 ID（不传或传 new 则新建空白探索）",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -88,12 +88,19 @@
     },
     {
       "name": "getExplorerSummary",
-      "signature": "() => { activeTab: \"query\" | \"table\" | \"chart\"; dateRangeName: string; currentExploration: { id: null | string; name: string }; savedExplorations: { id: string; name: string }[]; matchedTransactionCount: number; sampleTransactions: { id: string; type: number; amountYuan: number; accountName: string; categoryName: string; comment: string }[] }",
-      "description": "获取当前洞察探索页面的状态与筛选结果摘要（包括已保存探索列表、当前视图、时间范围、匹配条数及前 15 条明细）",
+      "signature": "(limit?: number) => { activeTab: \"query\" | \"table\" | \"chart\"; dateRangeName: string; currentExploration: { id: null | string; name: string }; savedExplorations: { id: string; name: string }[]; matchedTransactionCount: number; returnedCount: number; truncated: boolean; totalIncomeYuan: number; totalExpenseYuan: number; netIncomeYuan: number; sampleTransactions: { id: string; date: string; type: string; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string }[] }",
+      "description": "获取当前洞察探索页面的状态与筛选结果摘要（含匹配条数、总收入/总支出/净结余、以及前 N 条含日期/账户/分类/标签/备注的明细） param limit 返回的最大明细条数，默认 30，上限 100",
       "inputSchema": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "limit": {
+            "type": "number"
+          }
+        }
       },
+      "paramNames": [
+        "limit"
+      ],
       "policies": [
         "read"
       ]
@@ -123,6 +130,6 @@
       ]
     }
   ],
-  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
-  "_sig": "ed25519:ezbookkeeping-dev:CZvqtNCn2RHm1XZveMsvu+0YsNTz99mtCR27+qWVwKWLRVQ872r0I0SgEOlk29ciZKT+8L2kzJDuKdo1hHsXCQ=="
+  "manifestHash": "1369d9051b26873c7f640fc54a8e4ec15d159f3df793ebaf366df9f2abfb3e9a",
+  "_sig": "ed25519:ezbookkeeping-dev:tnOrkYJHkan7cudVtXUabQqkyHuNCG8CHFFck18q5XQACKRFuu69xRZ0NFggqIujWnCQkkqyuZ+vp6k4F47jBw=="
 }

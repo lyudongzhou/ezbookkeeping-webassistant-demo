@@ -943,12 +943,20 @@ function switchExplorerTab(tab: 'query' | 'table' | 'chart') {
     };
 }
 
+async function waitForExplorerLoaded(timeoutMs = 5000): Promise<void> {
+    await new Promise(resolve => setTimeout(resolve, 80));
+    const started = Date.now();
+    while (loading.value && Date.now() - started < timeoutMs) {
+        await new Promise(resolve => setTimeout(resolve, 60));
+    }
+}
+
 /**
- * 设置洞察探索的时间范围
+ * 设置洞察探索的时间范围，并等待数据加载完成后直接返回最新筛选结果摘要
  * @wa-policy read
  * @param dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）
  */
-function setDateRange(dateRange: 'all' | 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'this_year' | 'last_year') {
+async function setDateRange(dateRange: 'all' | 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'this_year' | 'last_year') {
     const map: Record<string, number> = {
         all: DateRange.All.type,
         today: DateRange.Today.type,
@@ -965,25 +973,29 @@ function setDateRange(dateRange: 'all' | 'today' | 'yesterday' | 'last_7_days' |
     const target = map[dateRange.trim().toLowerCase()];
     if (target !== undefined) {
         setDateFilter(target);
+        await waitForExplorerLoaded();
     }
 
     return {
         dateRange,
-        applied: target !== undefined
+        applied: target !== undefined,
+        summary: getExplorerSummary(30)
     };
 }
 
 /**
- * 加载指定的已保存洞察探索视图，或新建空白探索
+ * 加载指定的已保存洞察探索视图，或新建空白探索，并等待加载完成后返回最新摘要
  * @wa-policy read
  * @param nameOrId 探索名称或 ID（不传或传 new 则新建空白探索）
  */
-function selectExploration(nameOrId?: string) {
+async function selectExploration(nameOrId?: string) {
     if (!nameOrId || nameOrId.trim().toLowerCase() === 'new') {
         createNewExploration();
+        await waitForExplorerLoaded();
         return {
             selected: 'new',
-            id: ''
+            id: '',
+            summary: getExplorerSummary(30)
         };
     }
 
@@ -1000,24 +1012,44 @@ function selectExploration(nameOrId?: string) {
     }
 
     loadExploration(matched.id);
+    await waitForExplorerLoaded();
     return {
         selected: matched.name,
         id: matched.id,
-        matched: true
+        matched: true,
+        summary: getExplorerSummary(30)
     };
 }
 
 /**
- * 获取当前洞察探索页面的状态与筛选结果摘要（包括已保存探索列表、当前视图、时间范围、匹配条数及前 15 条明细）
+ * 获取当前洞察探索页面的状态与筛选结果摘要（含匹配条数、总收入/总支出/净结余、以及前 N 条含日期/账户/分类/标签/备注的明细）
  * @wa-policy read
+ * @param limit 返回的最大明细条数，默认 30，上限 100
  */
-function getExplorerSummary() {
-    const items = filteredTransactionsInDataTable.value.slice(0, 15).map(item => ({
+function getExplorerSummary(limit = 30) {
+    const maxItems = Math.min(Math.max(Number(limit) || 30, 1), 100);
+    const allMatched = filteredTransactionsInDataTable.value;
+    let totalIncomeCents = 0;
+    let totalExpenseCents = 0;
+
+    for (const item of allMatched) {
+        if (item.type === 2) {
+            totalIncomeCents += item.sourceAmount;
+        } else if (item.type === 3) {
+            totalExpenseCents += item.sourceAmount;
+        }
+    }
+
+    const typeLabel = (t: number) => (t === 2 ? 'income' : t === 3 ? 'expense' : t === 4 ? 'transfer' : 'balance_modification');
+    const items = allMatched.slice(0, maxItems).map(item => ({
         id: item.id,
-        type: item.type,
+        date: item.time ? new Date((item.time + item.utcOffset * 60) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '',
+        type: typeLabel(item.type),
         amountYuan: Number((item.sourceAmount / 100).toFixed(2)),
         accountName: item.sourceAccountName || '',
+        destinationAccountName: item.destinationAccountName || '',
         categoryName: item.secondaryCategoryName || item.primaryCategoryName || '',
+        tags: (item.tags || []).map(t => t.name).filter(Boolean),
         comment: item.comment || ''
     }));
 
@@ -1032,7 +1064,12 @@ function getExplorerSummary() {
             id: item.id,
             name: item.name
         })),
-        matchedTransactionCount: filteredTransactionsInDataTable.value.length,
+        matchedTransactionCount: allMatched.length,
+        returnedCount: items.length,
+        truncated: allMatched.length > items.length,
+        totalIncomeYuan: Number((totalIncomeCents / 100).toFixed(2)),
+        totalExpenseYuan: Number((totalExpenseCents / 100).toFixed(2)),
+        netIncomeYuan: Number(((totalIncomeCents - totalExpenseCents) / 100).toFixed(2)),
         sampleTransactions: items
     };
 }

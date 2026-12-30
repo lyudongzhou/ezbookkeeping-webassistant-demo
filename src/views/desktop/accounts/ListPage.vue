@@ -908,9 +908,31 @@ function openReconciliationDialog(accountName: string) {
     };
 }
 
-/** 获取当前资产概览（净资产、总资产、总负债）与所有可见账户清单 */
+/** 获取当前资产概览（净资产、总资产、总负债）与所有可见账户清单（含分类名称、余额、信用卡账单日与备注） */
 function getAccountsSummary() {
-    const accounts: Array<{ name: string; category: number; currency: string; balance: string; isSubAccount: boolean }> = [];
+    const categoryNameMap: Record<number, string> = {
+        1: '现金',
+        2: '活期账户',
+        3: '信用卡',
+        4: '虚拟账户',
+        5: '负债账户',
+        6: '应收款项',
+        7: '投资账户',
+        8: '储蓄账户',
+        9: '定期存款'
+    };
+
+    const accounts: Array<{
+        id: string;
+        name: string;
+        category: number;
+        categoryName: string;
+        currency: string;
+        balance: string;
+        creditCardStatementDate: number | null;
+        comment: string;
+        isSubAccount: boolean;
+    }> = [];
 
     for (const acc of accountsStore.allAccounts) {
         if (acc.hidden) {
@@ -920,20 +942,28 @@ function getAccountsSummary() {
             for (const sub of acc.subAccounts) {
                 if (!sub.hidden) {
                     accounts.push({
+                        id: sub.id,
                         name: `${acc.name} / ${sub.name}`,
                         category: sub.category,
+                        categoryName: categoryNameMap[sub.category] || String(sub.category),
                         currency: sub.currency,
                         balance: (Number(sub.balance) / 100).toFixed(2),
+                        creditCardStatementDate: sub.creditCardStatementDate || null,
+                        comment: sub.comment || '',
                         isSubAccount: true
                     });
                 }
             }
         } else {
             accounts.push({
+                id: acc.id,
                 name: acc.name,
                 category: acc.category,
+                categoryName: categoryNameMap[acc.category] || String(acc.category),
                 currency: acc.currency,
                 balance: (Number(acc.balance) / 100).toFixed(2),
+                creditCardStatementDate: acc.creditCardStatementDate || null,
+                comment: acc.comment || '',
                 isSubAccount: false
             });
         }

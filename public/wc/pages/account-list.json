@@ -3,7 +3,7 @@
   "tag": "account-list",
   "title": "账户与资产管理",
   "path": "/account/list",
-  "description": "账户与资产管理页面，用于查看净资产、总资产、总负债及各分类账户列表，切换账户分类，打开新增账户弹窗并预填信息，以及查看指定账户的对账单。",
+  "description": "账户与资产管理页面：查看净资产、总资产、总负债及各分类账户列表，切换账户分类，打开新增账户弹窗并预填信息（不自动提交），以及打开指定账户的对账单。",
   "exposes": [
     {
       "name": "switchAccountCategory",
@@ -109,8 +109,8 @@
     },
     {
       "name": "getAccountsSummary",
-      "signature": "() => { netAssets: string; totalAssets: string; totalLiabilities: string; accountCount: number; accounts: { name: string; category: number; currency: string; balance: string; isSubAccount: boolean }[] }",
-      "description": "获取当前资产概览（净资产、总资产、总负债）与所有可见账户清单",
+      "signature": "() => { netAssets: string; totalAssets: string; totalLiabilities: string; accountCount: number; accounts: { id: string; name: string; category: number; categoryName: string; currency: string; balance: string; creditCardStatementDate: null | number; comment: string; isSubAccount: boolean }[] }",
+      "description": "获取当前资产概览（净资产、总资产、总负债）与所有可见账户清单（含分类名称、余额、信用卡账单日与备注）",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -120,6 +120,6 @@
       ]
     }
   ],
-  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
-  "_sig": "ed25519:ezbookkeeping-dev:k2ea4v6/v8wnqWiofAXdr6p3FfygUU6IebSswrMW0DLLBjG/P5PV66bk2eOLHg3p/j4m7y4LT8gy1yXpkJg8Bg=="
+  "manifestHash": "1369d9051b26873c7f640fc54a8e4ec15d159f3df793ebaf366df9f2abfb3e9a",
+  "_sig": "ed25519:ezbookkeeping-dev:K54SBi7WeZ65dywNmYIsJuqiSdV56Tl2pgLKrNhzZOdInuC4h+ZYVaDERXuwVKzkj9hkEfiSya4kOICYeD66Cw=="
 }

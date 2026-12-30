@@ -21,10 +21,12 @@
       "component": "src/views/desktop/transactions/ListPage.vue",
       "methodPolicies": {
         "filterTransactions": ["read"],
+        "getTransactionsSummary": ["read"],
         "resetFilters": ["read"],
         "getAvailableOptions": ["read"],
         "quickAddTransaction": ["auto"],
         "openAddTransactionDialog": ["confirm"],
+        "openEditTransactionDialog": ["confirm"],
         "openBatchAddDialog": ["confirm"],
         "openImportDialog": ["confirm"]
       }

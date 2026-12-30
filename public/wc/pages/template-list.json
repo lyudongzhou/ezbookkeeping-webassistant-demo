@@ -3,7 +3,7 @@
   "tag": "template-list",
   "title": "交易模板管理",
   "path": "/template/list",
-  "description": "交易模板管理页面：查看常用记账模板列表，并可打开新增交易模板弹窗，预填收支类型、金额和备注后由人工确认保存。",
+  "description": "交易模板管理页面：查看常用记账模板列表，并可打开新增交易模板弹窗预填收支类型、金额和备注，由人工确认后保存。",
   "exposes": [
     {
       "name": "openAddTemplateDialog",
@@ -45,8 +45,8 @@
     },
     {
       "name": "getTemplatesSummary",
-      "signature": "() => { count: number; templates: { name: string; type: number; amountYuan: number; comment: string }[] }",
-      "description": "获取当前已保存的交易模板列表摘要",
+      "signature": "() => { count: number; templates: { id: string; name: string; type: string; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; comment: string }[] }",
+      "description": "获取当前已保存的交易模板列表摘要（含收支类型、金额、账户、分类、标签与备注）",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -56,6 +56,6 @@
       ]
     }
   ],
-  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
-  "_sig": "ed25519:ezbookkeeping-dev:I9YnmwUNAlX++nmxQei+a4q1ewuTVt6sOl77b1gQpbhPl6rRWQHznWCUFE4Nt3GVS9/s8g7ENsBZ3hrHQ5C0Bw=="
+  "manifestHash": "1369d9051b26873c7f640fc54a8e4ec15d159f3df793ebaf366df9f2abfb3e9a",
+  "_sig": "ed25519:ezbookkeeping-dev:JFPgplkqtoI1ehfYTmfBhIzOQ8fcYlpg5vtc8h0mm21CQXnyryZDMmjScOmTQ7FuddjNLB6ml6Rgw4/S9hXWAw=="
 }

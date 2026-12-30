@@ -228,6 +228,9 @@ import { ref, useTemplateRef } from 'vue';
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
+import { useAccountsStore } from '@/stores/account.ts';
+import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
+import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import type { Year0BasedMonth } from '@/core/datetime.ts';
@@ -259,6 +262,9 @@ type EditDialogType = InstanceType<typeof EditDialog>;
 const { tt } = useI18n();
 
 const transactionTemplatesStore = useTransactionTemplatesStore();
+const accountsStore = useAccountsStore();
+const transactionCategoriesStore = useTransactionCategoriesStore();
+const transactionTagsStore = useTransactionTagsStore();
 const desktopPageStore = useDesktopPageStore();
 
 const confirmDialog = useTemplateRef<ConfirmDialogType>('confirmDialog');
@@ -546,18 +552,36 @@ function openAddScheduleDialog(preset: {
     };
 }
 
-/** 获取当前已配置的定期交易列表摘要 */
+/** 获取当前已配置的定期交易列表摘要（含收支类型、金额、账户、分类、标签、执行周期与扣款日） */
 function getSchedulesSummary() {
+    const typeLabel = (t: number) => (t === 2 ? 'income' : t === 3 ? 'expense' : t === 4 ? 'transfer' : String(t));
+    const freqLabel = (f?: number) => {
+        if (f === 1) return 'weekly';
+        if (f === 2) return 'monthly';
+        if (f === 3) return 'yearly';
+        return 'disabled';
+    };
+
+    const visible = templates.value.filter(item => !item.hidden);
     return {
-        count: templates.value.filter(item => !item.hidden).length,
-        schedules: templates.value
-            .filter(item => !item.hidden)
-            .map(item => ({
-                name: item.name,
-                type: item.type,
-                amountYuan: Number((item.sourceAmount / 100).toFixed(2)),
-                comment: item.comment
-            }))
+        count: visible.length,
+        schedules: visible.map(item => ({
+            id: item.id,
+            name: item.name,
+            type: typeLabel(item.type),
+            amountYuan: Number((item.sourceAmount / 100).toFixed(2)),
+            accountName: accountsStore.allAccountsMap[item.sourceAccountId]?.name || '',
+            destinationAccountName: item.destinationAccountId && item.destinationAccountId !== '0'
+                ? (accountsStore.allAccountsMap[item.destinationAccountId]?.name || '')
+                : '',
+            categoryName: transactionCategoriesStore.allTransactionCategoriesMap[item.categoryId]?.name || '',
+            tags: (item.tagIds || [])
+                .map(id => transactionTagsStore.allTransactionTagsMap[id]?.name)
+                .filter((name): name is string => !!name),
+            frequencyType: freqLabel(item.scheduledFrequencyType),
+            frequencyValue: item.scheduledFrequency || '',
+            comment: item.comment
+        }))
     };
 }
 

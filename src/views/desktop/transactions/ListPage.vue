@@ -2087,25 +2087,118 @@ function openAddTransactionDialog(preset: {
     };
 }
 
+function formatTxLocalDateTime(unixTime: number, utcOffsetMinutes: number): string {
+    if (!unixTime) {
+        return '';
+    }
+    const d = new Date((unixTime + utcOffsetMinutes * 60) * 1000);
+    return d.toISOString().slice(0, 16).replace('T', ' ');
+}
+
+function txTypeToLabel(type: number): 'income' | 'expense' | 'transfer' | 'balance_modification' {
+    if (type === TransactionType.Income) return 'income';
+    if (type === TransactionType.Expense) return 'expense';
+    if (type === TransactionType.Transfer) return 'transfer';
+    return 'balance_modification';
+}
+
+async function waitForTransactionsLoaded(timeoutMs = 5000): Promise<void> {
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 60));
+    const started = Date.now();
+    while (loading.value && Date.now() - started < timeoutMs) {
+        await new Promise(resolve => setTimeout(resolve, 60));
+    }
+    await nextTick();
+}
+
 /**
- * 按条件筛选交易账单列表（支持时间范围、收支类型、分类、账户、金额区间、备注关键词）
- * @param params 筛选参数：dateRange 时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；type 交易类型（all / expense / income / transfer）；categoryName 分类名称；accountName 账户名称；minAmount 最小金额（单位为元，如 100）；maxAmount 最大金额（单位为元，如 500）；keyword 备注关键词
+ * 获取当前筛选结果下的交易账单汇总与明细列表（包含总条数、总收入、总支出、净结余及前 N 条含日期/账户/分类/标签/备注的明细）
+ * @wa-policy read
+ * @param limit 返回的最大明细条数，默认 30，上限 100
  */
-function filterTransactions(params: {
+function getTransactionsSummary(limit = 30) {
+    const maxItems = Math.min(Math.max(Number(limit) || 30, 1), 100);
+    const sourceItems: Transaction[] = queryMonthlyData.value
+        ? (currentMonthTransactionData.value?.items ?? [])
+        : currentPageTransactions.value;
+
+    let totalIncomeCents = 0;
+    let totalExpenseCents = 0;
+
+    for (const tx of sourceItems) {
+        if (tx.type === TransactionType.Income) {
+            totalIncomeCents += tx.sourceAmount;
+        } else if (tx.type === TransactionType.Expense) {
+            totalExpenseCents += tx.sourceAmount;
+        }
+    }
+
+    const items = sourceItems.slice(0, maxItems).map(tx => {
+        const srcAcc = accountsStore.allAccountsMap[tx.sourceAccountId];
+        const dstAcc = tx.destinationAccountId && tx.destinationAccountId !== '0'
+            ? accountsStore.allAccountsMap[tx.destinationAccountId]
+            : undefined;
+        const cat = allCategories.value[tx.categoryId];
+        const tags = (tx.tagIds || [])
+            .map(id => allTransactionTags.value[id]?.name)
+            .filter((name): name is string => !!name);
+
+        return {
+            id: tx.id,
+            date: formatTxLocalDateTime(tx.time, tx.utcOffset),
+            type: txTypeToLabel(tx.type),
+            amountYuan: Number((tx.sourceAmount / 100).toFixed(2)),
+            accountName: srcAcc?.name || '',
+            destinationAccountName: dstAcc?.name || '',
+            categoryName: cat?.name || '',
+            tags,
+            comment: tx.comment || ''
+        };
+    });
+
+    return {
+        currency: userDefaultCurrency.value,
+        totalCount: sourceItems.length,
+        returnedCount: items.length,
+        truncated: sourceItems.length > items.length,
+        totalIncomeYuan: Number((totalIncomeCents / 100).toFixed(2)),
+        totalExpenseYuan: Number((totalExpenseCents / 100).toFixed(2)),
+        netIncomeYuan: Number(((totalIncomeCents - totalExpenseCents) / 100).toFixed(2)),
+        transactions: items
+    };
+}
+
+/**
+ * 按条件筛选交易账单列表并等待加载完成后直接返回筛选汇总与明细（一步到位，无需再额外调用 getTransactionsSummary）
+ * @wa-policy read
+ * @param params 筛选参数：dateRange 预设时间范围（all / today / yesterday / last_7_days / last_30_days / this_week / last_week / this_month / last_month / this_year / last_year）；startDate 自定义开始日期（如 2026-10-01）；endDate 自定义结束日期（如 2026-11-15）；type 交易类型（all / expense / income / transfer）；categoryName 分类名称；accountName 账户名称；tagNames 标签名称数组；minAmount 最小金额（单位为元，如 100）；maxAmount 最大金额（单位为元，如 500）；keyword 备注关键词；limit 返回的最大明细条数（默认 30）
+ */
+async function filterTransactions(params: {
     dateRange?: 'all' | 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'this_year' | 'last_year';
+    startDate?: string;
+    endDate?: string;
     type?: 'all' | 'expense' | 'income' | 'transfer';
     categoryName?: string;
     accountName?: string;
+    tagNames?: string[];
     minAmount?: number;
     maxAmount?: number;
     keyword?: string;
+    limit?: number;
 }) {
     const resolvedType = resolveTransactionType(params.type);
     const resolvedDateType = resolveDateRangeType(params.dateRange);
     const categoryId = params.categoryName !== undefined ? findCategoryIdByName(params.categoryName, resolvedType) : undefined;
     const accountId = params.accountName !== undefined ? findAccountIdByName(params.accountName) : undefined;
 
-    if (resolvedDateType !== undefined) {
+    if (params.startDate || params.endDate) {
+        const startMs = params.startDate ? Date.parse(params.startDate.includes('T') || params.startDate.includes(' ') ? params.startDate.replace(' ', 'T') : `${params.startDate}T00:00:00`) : Date.parse('2000-01-01T00:00:00');
+        const endMs = params.endDate ? Date.parse(params.endDate.includes('T') || params.endDate.includes(' ') ? params.endDate.replace(' ', 'T') : `${params.endDate}T23:59:59`) : Date.now();
+        if (!Number.isNaN(startMs) && !Number.isNaN(endMs)) {
+            changeCustomDateFilter(Math.floor(startMs / 1000), Math.floor(endMs / 1000));
+        }
+    } else if (resolvedDateType !== undefined) {
         changeDateFilter(resolvedDateType);
     }
 
@@ -2119,6 +2212,19 @@ function filterTransactions(params: {
 
     if (accountId !== undefined) {
         changeAccountFilter(accountId);
+    }
+
+    let tagFilterApplied: string | null = null;
+    if (params.tagNames !== undefined) {
+        const tagIdList = findTagIdsByNames(params.tagNames).split(',').filter(Boolean);
+        if (tagIdList.length > 0) {
+            const textual = tagIdList.map(id => TransactionTagFilter.of(id).toTextualTagFilter()).join(';');
+            changeTagFilter(textual);
+            tagFilterApplied = textual;
+        } else if (params.tagNames.length === 0) {
+            changeTagFilter('');
+            tagFilterApplied = '';
+        }
     }
 
     const hasMin = typeof params.minAmount === 'number' && !Number.isNaN(params.minAmount);
@@ -2139,33 +2245,85 @@ function filterTransactions(params: {
         changeKeywordFilter(params.keyword);
     }
 
+    await waitForTransactionsLoaded();
+
     return {
         applied: {
             dateRange: params.dateRange ?? null,
+            startDate: params.startDate ?? null,
+            endDate: params.endDate ?? null,
             type: params.type ?? null,
             categoryName: params.categoryName ?? null,
             categoryId: categoryId ?? null,
             accountName: params.accountName ?? null,
             accountId: accountId ?? null,
+            tagNames: params.tagNames ?? null,
+            tagFilterApplied,
             minAmount: hasMin ? params.minAmount : null,
             maxAmount: hasMax ? params.maxAmount : null,
             keyword: params.keyword ?? null
-        }
+        },
+        summary: getTransactionsSummary(params.limit ?? 30)
     };
 }
 
-/** 重置交易列表的所有筛选条件（恢复默认全部类型、无金额/关键词/分类/账户过滤） */
-function resetFilters() {
+/** 重置交易列表的所有筛选条件（恢复默认全部类型、无金额/关键词/分类/账户/标签过滤），并返回重置后的本月交易摘要 */
+async function resetFilters() {
     changeTypeFilter(0);
     changeCategoryFilter('');
     changeAccountFilter('');
+    changeTagFilter('');
     changeAmountFilter('');
     changeKeywordFilter('');
     changeDateFilter(DateRange.ThisMonth.type);
 
+    await waitForTransactionsLoaded();
+
     return {
         reset: true,
-        dateRange: 'this_month'
+        dateRange: 'this_month',
+        summary: getTransactionsSummary(30)
+    };
+}
+
+/**
+ * 打开指定交易的原生编辑/删除弹窗，供用户核对修改或删除（绝不自动提交）
+ * @wa-policy confirm
+ * @param transactionId 交易 ID（可通过 filterTransactions 或 getTransactionsSummary 获取）
+ */
+function openEditTransactionDialog(transactionId: string) {
+    if (!transactionId || !transactionId.trim()) {
+        return {
+            ui: 'none',
+            open: false,
+            error: '请提供有效的交易 ID（transactionId）。'
+        };
+    }
+
+    const sourceItems: Transaction[] = queryMonthlyData.value
+        ? (currentMonthTransactionData.value?.items ?? [])
+        : currentPageTransactions.value;
+    const matched = sourceItems.find(item => item.id === transactionId);
+
+    editDialog.value?.open({
+        id: transactionId,
+        currentTransaction: matched
+    }).then(result => {
+        if (result && result.message) {
+            desktopPageStore.addToast(result.message);
+        }
+        reload(false, false);
+    }).catch(error => {
+        if (error) {
+            desktopPageStore.addErrorToast(error);
+        }
+    });
+
+    return {
+        ui: 'native-dialog',
+        open: true,
+        autoSubmitted: false,
+        transactionId
     };
 }
 
@@ -2287,7 +2445,8 @@ async function quickAddTransaction(params: {
     }
 
     const resolvedType = resolveTransactionType(params.type) ?? TransactionType.Expense;
-    const accountId = findAccountIdByName(params.accountName)
+    const matchedAccountId = findAccountIdByName(params.accountName);
+    const accountId = matchedAccountId
         || accountsStore.allPlainAccounts.find(acc => !acc.hidden && acc.type === 1)?.id
         || '';
     const destinationAccountId = resolvedType === TransactionType.Transfer
@@ -2310,7 +2469,8 @@ async function quickAddTransaction(params: {
     }
 
     const expectedCatType = transactionTypeToCategoryType(resolvedType);
-    const categoryId = findCategoryIdByName(params.categoryName, resolvedType)
+    const matchedCategoryId = findCategoryIdByName(params.categoryName, resolvedType);
+    const categoryId = matchedCategoryId
         || Object.values(allCategories.value).find(cat => !cat.hidden && cat.parentId && cat.parentId !== '0' && cat.type === expectedCatType)?.id
         || '';
 
@@ -2356,23 +2516,37 @@ async function quickAddTransaction(params: {
     desktopPageStore.addToast('You have added a new transaction');
     reload(false, false);
 
+    const accountName = accountsStore.allAccountsMap[accountId]?.name || '';
+    const destinationAccountName = destinationAccountId && destinationAccountId !== '0'
+        ? (accountsStore.allAccountsMap[destinationAccountId]?.name || '')
+        : '';
+    const categoryName = allCategories.value[categoryId]?.name || '';
+
     return {
         saved: true,
         transactionId: savedTx.id,
         type: params.type || 'expense',
         amount: params.amount,
+        date: formatTxLocalDateTime(unixTime, utcOffset),
         accountId,
+        accountName,
+        accountMatched: !!matchedAccountId || !params.accountName,
+        destinationAccountName,
         categoryId,
+        categoryName,
+        categoryMatched: !!matchedCategoryId || !params.categoryName,
         comment: tx.comment
     };
 }
 
 defineExpose({
     openAddTransactionDialog,
+    openEditTransactionDialog,
     quickAddTransaction,
     openBatchAddDialog,
     openImportDialog,
     filterTransactions,
+    getTransactionsSummary,
     resetFilters,
     getAvailableOptions
 });

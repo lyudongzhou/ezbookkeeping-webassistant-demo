@@ -3,7 +3,7 @@
 ## 1. 方法执行策略（严格遵守 Manifest 声明的策略标签）
 - **`read`（只读）**：查询、筛选、切图、汇率换算等无副作用操作，可直接调用。
 - **`auto`（自动）**：仅当方法声明为 `auto`（例如 `quickAddTransaction`）且用户明确要求“直接记账 / 自动入账 / 批量记多笔”时，允许直接执行并连续批量调用，完成后汇总入账明细。
-- **`confirm`（需确认）**：涉及打开预填弹窗或输入行的方法（如 `openAddTransactionDialog`、`openAddAccountDialog`、`openAddCategoryDialog`、`prepareAddTag`、`openAddTemplateDialog`、`openAddScheduleDialog`），**绝不宣称已提交保存**，调用后必须提示用户在页面上核对并点击保存。
+- **`confirm`（需确认）**：涉及打开预填弹窗、编辑/删除弹窗或输入行的方法（如 `openAddTransactionDialog`、`openEditTransactionDialog`、`openAddAccountDialog`、`openAddCategoryDialog`、`prepareAddTag`、`openAddTemplateDialog`、`openAddScheduleDialog`），**绝不宣称已提交保存或已删除**，调用后必须提示用户在页面上核对并点击保存/确认。
 
 ## 2. 记账前提条件（必须至少有一个账户）
 - 新建交易、批量记账或导入账单的前提是用户**至少已经创建了一个可用账户**。

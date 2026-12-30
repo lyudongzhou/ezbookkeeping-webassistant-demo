@@ -3,12 +3,12 @@
   "tag": "overview-home",
   "title": "财务总览首页",
   "path": "/",
-  "description": "财务总览首页，展示今日、本周、本月、上月及本年的收入与支出汇总，并支持刷新总览数据。",
+  "description": "财务总览首页，展示今日、本周、本月、上月及本年的收入、支出与净结余汇总，并支持刷新总览数据。",
   "exposes": [
     {
       "name": "refreshOverview",
-      "signature": "() => { refreshed: boolean }",
-      "description": "强制刷新总览首页的所有财务汇总数据",
+      "signature": "() => Promise<{ refreshed: boolean; summary: { currency: string; today: null | { income: string; expense: string; netIncome: string }; thisWeek: null | { income: string; expense: string; netIncome: string }; thisMonth: null | { income: string; expense: string; netIncome: string }; lastMonth: null | { income: string; expense: string; netIncome: string }; thisYear: null | { income: string; expense: string; netIncome: string } } }>",
+      "description": "强制刷新总览首页的所有财务汇总数据并等待加载完成后返回最新摘要",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -19,8 +19,8 @@
     },
     {
       "name": "getOverviewSummary",
-      "signature": "() => { currency: string; today: null | { income: string; expense: string }; thisWeek: null | { income: string; expense: string }; thisMonth: null | { income: string; expense: string }; lastMonth: null | { income: string; expense: string }; thisYear: null | { income: string; expense: string } }",
-      "description": "获取总览首页的收支汇总（今日、本周、本月、上月、本年的总收入与总支出）",
+      "signature": "() => { currency: string; today: null | { income: string; expense: string; netIncome: string }; thisWeek: null | { income: string; expense: string; netIncome: string }; thisMonth: null | { income: string; expense: string; netIncome: string }; lastMonth: null | { income: string; expense: string; netIncome: string }; thisYear: null | { income: string; expense: string; netIncome: string } }",
+      "description": "获取总览首页的收支汇总（今日、本周、本月、上月、本年的总收入、总支出与净结余）",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -30,6 +30,6 @@
       ]
     }
   ],
-  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
-  "_sig": "ed25519:ezbookkeeping-dev:i6cSjBzxrHhvkwziCr9yIBkrJzQnTBP2UTiyQpZ914taCgYCs11+mFbQDGthI+B4ik5gRJ1RsvQGOgs8nzLlBw=="
+  "manifestHash": "1369d9051b26873c7f640fc54a8e4ec15d159f3df793ebaf366df9f2abfb3e9a",
+  "_sig": "ed25519:ezbookkeeping-dev:ci3CpC2JuAzI3l5uLHj4cFkhvD+SBt2TbTGvULYK3BrsxhS1XdAdut6RPl0BJFBR5hJBLlonumxFEVFepfyfBA=="
 }

@@ -145,15 +145,20 @@ if (isUserLogined() && isUserUnlocked()) {
     reload(false);
 }
 
-/** 强制刷新总览首页的所有财务汇总数据 */
-function refreshOverview() {
+/** 强制刷新总览首页的所有财务汇总数据并等待加载完成后返回最新摘要 */
+async function refreshOverview() {
     reload(true);
+    const started = Date.now();
+    while (loadingOverview.value && Date.now() - started < 5000) {
+        await new Promise(resolve => setTimeout(resolve, 60));
+    }
     return {
-        refreshed: true
+        refreshed: true,
+        summary: getOverviewSummary()
     };
 }
 
-/** 获取总览首页的收支汇总（今日、本周、本月、上月、本年的总收入与总支出） */
+/** 获取总览首页的收支汇总（今日、本周、本月、上月、本年的总收入、总支出与净结余） */
 function getOverviewSummary() {
     const currency = userStore.currentUserDefaultCurrency;
     const overview = overviewStore.transactionOverview;
@@ -161,9 +166,13 @@ function getOverviewSummary() {
         if (!item || !item.valid) {
             return null;
         }
+        const income = formatAmountToWesternArabicNumeralsWithoutDigitGrouping(item.incomeAmount, currency);
+        const expense = formatAmountToWesternArabicNumeralsWithoutDigitGrouping(item.expenseAmount, currency);
+        const net = (Number(income) - Number(expense)).toFixed(2);
         return {
-            income: formatAmountToWesternArabicNumeralsWithoutDigitGrouping(item.incomeAmount, currency),
-            expense: formatAmountToWesternArabicNumeralsWithoutDigitGrouping(item.expenseAmount, currency)
+            income,
+            expense,
+            netIncome: net
         };
     };
 

@@ -3,7 +3,7 @@
   "tag": "schedule-list",
   "title": "定期交易管理",
   "path": "/schedule/list",
-  "description": "定期交易管理页面，用于查看已配置的周期性自动记账任务，并可打开新增定期交易弹窗预填收支类型、金额和备注，由人工确认周期后保存。",
+  "description": "查看和管理已配置的定期/周期性自动记账任务，并可打开新增定期交易弹窗预填收支类型、金额和备注。",
   "exposes": [
     {
       "name": "openAddScheduleDialog",
@@ -45,8 +45,8 @@
     },
     {
       "name": "getSchedulesSummary",
-      "signature": "() => { count: number; schedules: { name: string; type: number; amountYuan: number; comment: string }[] }",
-      "description": "获取当前已配置的定期交易列表摘要",
+      "signature": "() => { count: number; schedules: { id: string; name: string; type: string; amountYuan: number; accountName: string; destinationAccountName: string; categoryName: string; tags: string[]; frequencyType: string; frequencyValue: string; comment: string }[] }",
+      "description": "获取当前已配置的定期交易列表摘要（含收支类型、金额、账户、分类、标签、执行周期与扣款日）",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -56,6 +56,6 @@
       ]
     }
   ],
-  "manifestHash": "b16798698f8d9ca2669a96b2753198ad927481a3bd30411e4b3bb738ee142d97",
-  "_sig": "ed25519:ezbookkeeping-dev:cy0GrtoW7+rqzjm956r9oUTFp0Cd9GITgTJqnLQFRwkmzJBpnXYV/lSW+AqtipW59PsXnJdiEqeK6GYSGVntAw=="
+  "manifestHash": "1369d9051b26873c7f640fc54a8e4ec15d159f3df793ebaf366df9f2abfb3e9a",
+  "_sig": "ed25519:ezbookkeeping-dev:ebZlBzRV11A0YMY89iiKYoDmL+HoRAn3wu3oGtm/reccT0ul0c2RZTTxXVcSvlXGQBTcoNrNsfLU81thdwmrCw=="
 }
