@@ -34,7 +34,100 @@ function unixDaysAgo(daysAgo, hour = 12, minute = 0) {
 
 async function main() {
     const existingAccounts = await api('GET', '/v1/accounts/list.json');
-    const categoriesByType = await api('GET', '/v1/transaction/categories/list.json');
+    let categoriesByType = await api('GET', '/v1/transaction/categories/list.json');
+
+    const defaultCategoryDefs = [
+        // type 1 = Income
+        {
+            type: 1, name: '职业收入', icon: '1', color: '22c55e',
+            subs: [
+                { name: '工资薪金', icon: '1', color: '22c55e' },
+                { name: '奖金报销', icon: '1', color: '10b981' }
+            ]
+        },
+        {
+            type: 1, name: '金融投资', icon: '1', color: '06b6d4',
+            subs: [
+                { name: '理财收益', icon: '1', color: '06b6d4' }
+            ]
+        },
+        // type 2 = Expense
+        {
+            type: 2, name: '食品饮料', icon: '1', color: 'f97316',
+            subs: [
+                { name: '餐饮三餐', icon: '1', color: 'f97316' },
+                { name: '咖啡饮品', icon: '1', color: 'fb923c' }
+            ]
+        },
+        {
+            type: 2, name: '交通出行', icon: '1', color: '3b82f6',
+            subs: [
+                { name: '打车地铁', icon: '1', color: '3b82f6' }
+            ]
+        },
+        {
+            type: 2, name: '服饰外貌', icon: '1', color: 'ec4899',
+            subs: [
+                { name: '购物服饰', icon: '1', color: 'ec4899' }
+            ]
+        },
+        {
+            type: 2, name: '住宅家居', icon: '1', color: '8b5cf6',
+            subs: [
+                { name: '房租水电', icon: '1', color: '8b5cf6' }
+            ]
+        },
+        {
+            type: 2, name: '休闲娱乐', icon: '1', color: 'eab308',
+            subs: [
+                { name: '健身娱乐', icon: '1', color: 'eab308' }
+            ]
+        },
+        {
+            type: 2, name: '交流通讯', icon: '1', color: '6366f1',
+            subs: [
+                { name: '订阅通讯', icon: '1', color: '6366f1' }
+            ]
+        },
+        // type 3 = Transfer
+        {
+            type: 3, name: '一般转账', icon: '1', color: '64748b',
+            subs: [
+                { name: '账户转账', icon: '1', color: '64748b' },
+                { name: '信用卡还款', icon: '1', color: '475569' }
+            ]
+        }
+    ];
+
+    const hasAnyCategories = ['1', '2', '3'].every(t => (categoriesByType[t] || []).length > 0);
+    if (!hasAnyCategories) {
+        for (const def of defaultCategoryDefs) {
+            if ((categoriesByType[String(def.type)] || []).some(p => p.name === def.name)) continue;
+            const primary = await api('POST', '/v1/transaction/categories/add.json', {
+                name: def.name,
+                type: def.type,
+                parentId: '0',
+                icon: def.icon,
+                iconType: 0,
+                color: def.color,
+                comment: '',
+                clientSessionId: crypto.randomUUID()
+            });
+            for (const sub of def.subs) {
+                await api('POST', '/v1/transaction/categories/add.json', {
+                    name: sub.name,
+                    type: def.type,
+                    parentId: primary.id,
+                    icon: sub.icon,
+                    iconType: 0,
+                    color: sub.color,
+                    comment: '',
+                    clientSessionId: crypto.randomUUID()
+                });
+            }
+        }
+        categoriesByType = await api('GET', '/v1/transaction/categories/list.json');
+    }
 
     const accountMap = {};
     for (const acc of existingAccounts) {

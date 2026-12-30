@@ -16,6 +16,7 @@ fi
 echo "[$(date '+%F %T')] Resetting demo database from snapshot..."
 docker stop "$CONTAINER" >/dev/null
 cp -f "$SEED_DB" "$LIVE_DB"
+chown 1000:1000 "$LIVE_DB" 2>/dev/null || true
 rm -f "${LIVE_DB}-wal" "${LIVE_DB}-shm"
 docker start "$CONTAINER" >/dev/null
 echo "[$(date '+%F %T')] Demo database reset complete."
