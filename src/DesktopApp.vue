@@ -22,6 +22,8 @@
     </v-snackbar-queue>
 
     <div v-if="showWebAssistant" :class="isDarkTheme ? 'wa-theme-dark' : 'wa-theme-light'">
+        <OverlayHost :dark="isDarkTheme" />
+
         <HostAssistantDock
             :create-runtime="createRuntime"
             :services="assistantServices"
@@ -40,9 +42,29 @@
             open-label="AI 助手"
             placeholder="例如：帮我记一笔今天午饭支出 35 元，或上传 CSV 账单…"
             hello-title="ezBookkeeping AI 助手"
-            hello-hint="支持内置 AI 对话与本地 MCP/CLI 接入：可筛选账单、切换图表、预填表单（最终保存由你确认）。"
+            hello-hint="支持内置 AI 对话与本地 MCP/CLI 接入：可筛选账单、切换图表、通过浮层查看/编辑/删除交易（最终保存由你确认）。"
             :suggestions="assistantSuggestions"
-        />
+        >
+            <template #focus>
+                <div v-if="overlayStore.overlays.length" class="wa-focus-bar">
+                    <span class="wa-focus-label">当前浮层焦点</span>
+                    <div class="wa-focus-pills">
+                        <button
+                            v-for="ov in overlayStore.overlays"
+                            :key="ov.id"
+                            type="button"
+                            class="wa-focus-pill"
+                            :class="{ active: ov.id === overlayStore.focusId.value }"
+                            @click="overlayStore.focusOverlay(ov.id)"
+                        >
+                            <span class="wa-focus-dot"></span>
+                            <span>{{ ov.title }}</span>
+                            <span class="wa-focus-close" @click.stop="overlayStore.closeOverlay(ov.id)">×</span>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </HostAssistantDock>
     </div>
 </template>
 
@@ -55,6 +77,9 @@ import { register } from 'register-service-worker';
 import { createVueHostRuntimeBinding } from '@webassistant/wc-runtime-vue/host-router';
 import { HostAssistantDock } from '@webassistant/chat-client';
 import '@webassistant/chat-client/style.css';
+import OverlayHost from '@/components/desktop/overlay/OverlayHost.vue';
+import { useOverlayStore } from '@/stores/overlay.ts';
+import { createOverlayShellMethods, type OpenOverlayParams, type UpdateOverlayParams } from '@/lib/overlayShell.ts';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -96,29 +121,86 @@ const assistantServices = {
     }
 };
 
+const overlayStore = useOverlayStore();
+const overlayMethods = createOverlayShellMethods();
+
+/**
+ * 切换全局外观主题（浅色 / 暗黑 / 跟随系统）
+ * @wa-policy read
+ * @param mode 目标主题（light / dark / auto）
+ */
+function setTheme(mode: 'light' | 'dark' | 'auto') {
+    if (mode === 'light') {
+        settingsStore.setTheme(ThemeType.Light);
+        theme.change(ThemeType.Light);
+    } else if (mode === 'dark') {
+        settingsStore.setTheme(ThemeType.Dark);
+        theme.change(ThemeType.Dark);
+    } else {
+        settingsStore.setTheme('auto');
+        theme.change(getSystemTheme());
+    }
+
+    return {
+        theme: mode,
+        applied: true
+    };
+}
+
+/**
+ * 打开全局业务浮层（支持交易详情 tx-detail、新增交易 tx-add、编辑交易 tx-edit、删除交易确认 tx-delete），仅展示或预填表单，由用户在浮层中确认保存或删除
+ * @wa-policy confirm
+ * @param params 浮层参数：type 浮层类型（tx-detail / tx-add / tx-edit / tx-delete）；title 可选标题；state 业务参数（如 transactionId、type、amount、categoryName、accountName、destinationAccountName、tagNames、comment、date）
+ */
+function openOverlay(params: OpenOverlayParams) {
+    return overlayMethods.openOverlay(params);
+}
+
+/**
+ * 增量更新当前焦点浮层（或指定 ID 浮层）的表单内容，适合连续对话微调字段而无需重开浮层
+ * @wa-policy confirm
+ * @param params 更新参数：id 可选浮层 ID（不传或传 focus 则更新当前焦点浮层）；patch 要合并更新的字段（如 amount、categoryName、accountName、comment、date）；title 可选新标题
+ */
+function updateOverlay(params: UpdateOverlayParams) {
+    return overlayMethods.updateOverlay(params);
+}
+
+/**
+ * 关闭指定浮层、当前焦点浮层，或传 all 关闭全部浮层
+ * @wa-policy read
+ * @param idOrAll 目标浮层 ID，不传关闭当前焦点浮层，传 all 关闭全部
+ */
+function closeOverlay(idOrAll?: string) {
+    return overlayMethods.closeOverlay(idOrAll);
+}
+
+/**
+ * 获取当前屏幕上所有已打开的全局浮层清单与当前焦点 ID（active-mcp-tree）
+ * @wa-policy read
+ */
+function listOverlays() {
+    return overlayMethods.listOverlays();
+}
+
 const { createRuntime } = createVueHostRuntimeBinding({
     router,
     app,
     services: assistantServices,
     shellMethods: {
-        setTheme(mode: 'light' | 'dark' | 'auto') {
-            if (mode === 'light') {
-                settingsStore.setTheme(ThemeType.Light);
-                theme.change(ThemeType.Light);
-            } else if (mode === 'dark') {
-                settingsStore.setTheme(ThemeType.Dark);
-                theme.change(ThemeType.Dark);
-            } else {
-                settingsStore.setTheme('auto');
-                theme.change(getSystemTheme());
-            }
-
-            return {
-                theme: mode,
-                applied: true
-            };
-        }
+        setTheme,
+        openOverlay,
+        updateOverlay,
+        closeOverlay,
+        listOverlays
     }
+});
+
+defineExpose({
+    setTheme,
+    openOverlay,
+    updateOverlay,
+    closeOverlay,
+    listOverlays
 });
 
 const assistantSuggestions: string[] = [
@@ -336,5 +418,66 @@ if (isProduction()) {
     --wa-text: #e1def5;
     --wa-radius-lg: 16px;
     --wa-dock-width: 420px;
+}
+
+.wa-focus-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--wa-border, rgba(148, 163, 184, 0.2));
+    border-bottom: 1px solid var(--wa-border, rgba(148, 163, 184, 0.2));
+    background: rgba(99, 102, 241, 0.06);
+}
+
+.wa-focus-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--wa-text-secondary, #64748b);
+}
+
+.wa-focus-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.wa-focus-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: transparent;
+    color: var(--wa-text, #1f2937);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.wa-focus-pill.active {
+    border-color: rgba(99, 102, 241, 0.65);
+    background: rgba(99, 102, 241, 0.16);
+    color: #6366f1;
+    font-weight: 600;
+}
+
+.wa-focus-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.wa-focus-close {
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.65;
+}
+
+.wa-focus-close:hover {
+    opacity: 1;
+    color: #ef4444;
 }
 </style>

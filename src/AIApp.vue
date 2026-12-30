@@ -18,6 +18,21 @@
                         <span>{{ currentPageLabel }}</span>
                     </span>
                 </template>
+
+                <div v-if="overlayStore.overlays.length" class="ai-topbar-focus-pills">
+                    <button
+                        v-for="ov in overlayStore.overlays"
+                        :key="ov.id"
+                        type="button"
+                        class="ai-focus-chip"
+                        :class="{ active: ov.id === overlayStore.focusId.value }"
+                        @click="overlayStore.focusOverlay(ov.id)"
+                    >
+                        <span class="ai-focus-chip-dot"></span>
+                        <span>{{ ov.title }}</span>
+                        <span class="ai-focus-chip-x" @click.stop="overlayStore.closeOverlay(ov.id)">×</span>
+                    </button>
+                </div>
             </div>
 
             <div class="ai-topbar-right">
@@ -243,6 +258,9 @@
             </div>
         </transition>
 
+        <!-- Unified Global Floating Overlay Host (drag, min/max, focus highlight) -->
+        <OverlayHost v-if="showAIWorkspace" :dark="isDarkTheme" />
+
         <!-- Toast Notifications (from ezBookkeeping stores) -->
         <v-snackbar-queue :total-visible="3" display-strategy="overflow" :close-text="tt('Close')" v-model="toastQueue">
             <template #actions="{ props }">
@@ -284,6 +302,9 @@ import { setExpenseAndIncomeAmountColor } from '@/lib/ui/common.ts';
 import logger from '@/lib/logger.ts';
 
 import { AI_WORKSPACE_KEY, type SpotlightTab } from '@/views/desktop/ai/aiWorkspaceContext.ts';
+import OverlayHost from '@/components/desktop/overlay/OverlayHost.vue';
+import { useOverlayStore } from '@/stores/overlay.ts';
+import { createOverlayShellMethods, type OpenOverlayParams, type UpdateOverlayParams } from '@/lib/overlayShell.ts';
 
 interface SnackbarMessage {
     text: string;
@@ -366,6 +387,9 @@ function returnToCommandHub(): void {
     }
 }
 
+const overlayStore = useOverlayStore();
+const overlayMethods = createOverlayShellMethods();
+
 const { createRuntime } = createVueHostRuntimeBinding({
     router,
     app,
@@ -380,6 +404,22 @@ const { createRuntime } = createVueHostRuntimeBinding({
         returnToCommandHub() {
             returnToCommandHub();
             return { returned: true, path: '/' };
+        },
+        openOverlay(params: OpenOverlayParams) {
+            const res = overlayMethods.openOverlay(params);
+            if (res.ok && !keepOverlayOpen.value) {
+                overlayOpen.value = false;
+            }
+            return res;
+        },
+        updateOverlay(params: UpdateOverlayParams) {
+            return overlayMethods.updateOverlay(params);
+        },
+        closeOverlay(idOrAll?: string) {
+            return overlayMethods.closeOverlay(idOrAll);
+        },
+        listOverlays() {
+            return overlayMethods.listOverlays();
         }
     }
 });
@@ -1335,5 +1375,51 @@ if (isUserLogined() && (!settingsStore.appSettings.applicationLock || isUserUnlo
 .ai-spotlight-fade-enter-from,
 .ai-spotlight-fade-leave-to {
     opacity: 0;
+}
+
+.ai-topbar-focus-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+}
+
+.ai-focus-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--ai-border);
+    background: var(--ai-surface);
+    color: var(--ai-text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ai-focus-chip.active {
+    border-color: rgba(99, 102, 241, 0.65);
+    background: rgba(99, 102, 241, 0.18);
+    color: #a5b4fc;
+    font-weight: 600;
+}
+
+.ai-focus-chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.ai-focus-chip-x {
+    font-size: 13px;
+    line-height: 1;
+    opacity: 0.7;
+}
+
+.ai-focus-chip-x:hover {
+    opacity: 1;
+    color: #f87171;
 }
 </style>

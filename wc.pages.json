@@ -1,6 +1,16 @@
 {
   "framework": "vue",
   "rules": ["rules/domain.md"],
+  "shell": {
+    "component": "src/DesktopApp.vue",
+    "methodPolicies": {
+      "setTheme": ["read"],
+      "listOverlays": ["read"],
+      "openOverlay": ["confirm"],
+      "updateOverlay": ["confirm"],
+      "closeOverlay": ["read"]
+    }
+  },
   "pages": [
     {
       "name": "OverviewHome",

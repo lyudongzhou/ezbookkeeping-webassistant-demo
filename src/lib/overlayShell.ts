@@ -1,0 +1,65 @@
+import TransactionOverlayForm from '@/components/desktop/overlay/TransactionOverlayForm.vue';
+import TransactionDeleteOverlay from '@/components/desktop/overlay/TransactionDeleteOverlay.vue';
+import {
+    registerOverlayRenderer,
+    openOverlay as storeOpenOverlay,
+    updateOverlay as storeUpdateOverlay,
+    closeOverlay as storeCloseOverlay,
+    listOverlays as storeListOverlays,
+    type OverlayType
+} from '@/stores/overlay.ts';
+
+let registered = false;
+
+export function ensureDefaultOverlayRenderers(): void {
+    if (registered) return;
+    registered = true;
+    registerOverlayRenderer('tx-detail', TransactionOverlayForm);
+    registerOverlayRenderer('tx-add', TransactionOverlayForm);
+    registerOverlayRenderer('tx-edit', TransactionOverlayForm);
+    registerOverlayRenderer('tx-delete', TransactionDeleteOverlay);
+}
+
+export interface OpenOverlayParams {
+    /** 浮层类型：tx-detail 交易详情 / tx-add 新增交易 / tx-edit 编辑交易 / tx-delete 删除交易确认 */
+    type: OverlayType;
+    /** 浮层标题（可选，缺省按类型自动命名） */
+    title?: string;
+    /** 传递给浮层纯表单组件的业务 state（如 transactionId、type、amount、categoryName、accountName、destinationAccountName、tagNames、comment、date） */
+    state?: Record<string, unknown>;
+    /** 可选显式浮层 ID */
+    id?: string;
+}
+
+export interface UpdateOverlayParams {
+    /** 目标浮层 ID（缺省或传 focus/current 时更新当前焦点浮层） */
+    id?: string;
+    /** 要合并更新的表单字段补丁（如 { amount: 38, comment: '和同事拼单' }） */
+    patch: Record<string, unknown>;
+    /** 可选的新标题 */
+    title?: string;
+}
+
+export function createOverlayShellMethods() {
+    ensureDefaultOverlayRenderers();
+
+    return {
+        openOverlay(params: OpenOverlayParams) {
+            return storeOpenOverlay({
+                id: params.id,
+                type: params.type,
+                title: params.title,
+                state: params.state
+            });
+        },
+        updateOverlay(params: UpdateOverlayParams) {
+            return storeUpdateOverlay(params.id, params.patch, params.title);
+        },
+        closeOverlay(idOrAll?: string) {
+            return storeCloseOverlay(idOrAll);
+        },
+        listOverlays() {
+            return storeListOverlays();
+        }
+    };
+}

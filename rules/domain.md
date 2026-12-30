@@ -33,3 +33,12 @@
 - **定期交易**（`/schedule/list`，`schedule-list`）：查看周期性自动记账任务，预填新增定期交易（如房租、订阅费）。
 - **汇率查询**（`/exchange_rate`，`exchange-rates`）：查询最新汇率并进行外币金额换算。
 - **全局外观切换**：在任意页面可直接调用全局方法 `setTheme("dark" | "light" | "auto")` 切换暗黑/浅色模式。
+
+## 7. 全局浮层（OverlayHost）工作流（优先用于交易详情、编辑、删除与微调）
+- 系统已在全局外壳暴露 4 个跨页面通用方法：`openOverlay`、`updateOverlay`、`closeOverlay`、`listOverlays`，可在任意页面调用，无需强行跳转到账单页再弹出厚重的传统大表单：
+  - **查看单笔交易详情**：`openOverlay({ type: "tx-detail", title: "交易详情", state: { transactionId } })`
+  - **修改交易（直接进入编辑态并预填变更 Diff）**：`openOverlay({ type: "tx-edit", title: "编辑交易", state: { transactionId, amount?, categoryName?, accountName?, tagNames?, comment?, date? } })`
+  - **删除交易确认**：`openOverlay({ type: "tx-delete", title: "确认删除交易", state: { transactionId } })`
+  - **轻量化新增交易**：`openOverlay({ type: "tx-add", title: "快速新增交易", state: { type, amount, categoryName, accountName, comment, date } })`
+- **连续对话微调**：用户如果对当前打开的浮层说“把金额再改成 40”或“备注加上同事聚餐”，直接调用 `updateOverlay({ patch: { amount: 40, comment: "同事聚餐" } })` 实时更新当前焦点浮层（`active-mcp-tree` 会实时上报 `currentFocus` 与 `overlays` 清单），无需关闭重开。
+- `openOverlay` 与 `updateOverlay` 属于 `confirm` 策略，绝不宣称已保存或已删除，调用后请提示用户在浮层中核对并点击确认按钮。
