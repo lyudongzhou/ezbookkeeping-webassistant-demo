@@ -1,5 +1,7 @@
 import TransactionEditOverlayAdapter from '@/components/desktop/overlay/TransactionEditOverlayAdapter.vue';
 import TransactionDeleteOverlay from '@/components/desktop/overlay/TransactionDeleteOverlay.vue';
+import AccountEditOverlayAdapter from '@/components/desktop/overlay/AccountEditOverlayAdapter.vue';
+import CategoryEditOverlayAdapter from '@/components/desktop/overlay/CategoryEditOverlayAdapter.vue';
 import {
     registerOverlayRenderer,
     openOverlay as storeOpenOverlay,
@@ -18,6 +20,14 @@ export function ensureDefaultOverlayRenderers(): void {
     registerOverlayRenderer('tx-add', TransactionEditOverlayAdapter);
     registerOverlayRenderer('tx-edit', TransactionEditOverlayAdapter);
     registerOverlayRenderer('tx-delete', TransactionDeleteOverlay);
+    registerOverlayRenderer('account-add', AccountEditOverlayAdapter);
+    registerOverlayRenderer('account-edit', AccountEditOverlayAdapter);
+    registerOverlayRenderer('category-add', CategoryEditOverlayAdapter);
+    registerOverlayRenderer('category-edit', CategoryEditOverlayAdapter);
+    registerOverlayRenderer('template-add', TransactionEditOverlayAdapter);
+    registerOverlayRenderer('template-edit', TransactionEditOverlayAdapter);
+    registerOverlayRenderer('schedule-add', TransactionEditOverlayAdapter);
+    registerOverlayRenderer('schedule-edit', TransactionEditOverlayAdapter);
 }
 
 export interface OpenOverlayParams {

@@ -747,6 +747,7 @@ import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
 import { useTransactionsStore } from '@/stores/transaction.ts';
 import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+import { openOverlay } from '@/stores/overlay.ts';
 
 import {
     type NameNumeralValue,
@@ -1637,6 +1638,20 @@ function add(template?: TransactionTemplate, autoRecognizeClipboardText?: string
         }
     }
 
+    if (!template && !autoRecognizeClipboardText) {
+        openOverlay({
+            type: 'tx-add',
+            title: '新增交易',
+            state: {
+                type: query.value.type || undefined,
+                categoryId: queryAllFilterCategoryIdsCount.value === 1 ? query.value.categoryIds : undefined,
+                accountId: queryAllFilterAccountIdsCount.value === 1 ? query.value.accountIds : undefined,
+                date: newTransactionTime ? new Date((newTransactionTime + getTimezoneOffsetMinutes(newTransactionTime) * 60) * 1000).toISOString().slice(0, 16).replace('T', ' ') : undefined
+            }
+        });
+        return;
+    }
+
     editDialog.value?.open({
         time: newTransactionTime,
         type: query.value.type,
@@ -1775,18 +1790,11 @@ function exportTransactions(fileExtension: string): void {
 }
 
 function show(transaction: Transaction): void {
-    editDialog.value?.open({
-        id: transaction.id,
-        currentTransaction: transaction
-    }).then(result => {
-        if (result && result.message) {
-            desktopPageStore.addToast(result.message);
-        }
-
-        reload(false, false);
-    }).catch(error => {
-        if (error) {
-            desktopPageStore.addErrorToast(error);
+    openOverlay({
+        type: 'tx-detail',
+        title: '交易详情',
+        state: {
+            transactionId: transaction.id
         }
     });
 }
@@ -2038,39 +2046,28 @@ function openAddTransactionDialog(preset: {
         ? Math.round(preset.amount * 100)
         : undefined;
 
-    let unixTime: number | undefined = undefined;
-    if (preset.date) {
-        const parsedMs = Date.parse(preset.date.replace(' ', 'T'));
-        if (!Number.isNaN(parsedMs)) {
-            unixTime = Math.floor(parsedMs / 1000);
-        }
-    }
-
-    editDialog.value?.open({
-        time: unixTime,
-        type: resolvedType,
-        categoryId: categoryId || '',
-        accountId: accountId || '',
-        destinationAccountId: destinationAccountId || '',
-        amount: amountCents,
-        tagIds: tagIds || '',
-        comment: preset.comment || '',
-        noTransactionDraft: true
-    }).then(result => {
-        if (result && result.message) {
-            desktopPageStore.addToast(result.message);
-        }
-
-        reload(false, false);
-    }).catch(error => {
-        if (error) {
-            desktopPageStore.addErrorToast(error);
+    const overlayRes = openOverlay({
+        type: 'tx-add',
+        title: '新增交易',
+        state: {
+            type: preset.type || 'expense',
+            amount: preset.amount,
+            categoryId: categoryId || undefined,
+            categoryName: preset.categoryName,
+            accountId: accountId || undefined,
+            accountName: preset.accountName,
+            destinationAccountId: destinationAccountId || undefined,
+            destinationAccountName: preset.destinationAccountName,
+            tagNames: preset.tagNames,
+            comment: preset.comment || '',
+            date: preset.date
         }
     });
 
     return {
-        ui: 'native-dialog',
-        open: true,
+        ui: 'overlay',
+        overlayId: overlayRes.ok ? overlayRes.id : null,
+        open: !!overlayRes.ok,
         autoSubmitted: false,
         prefilled: {
             type: preset.type || 'expense',
@@ -2300,32 +2297,28 @@ function openEditTransactionDialog(transactionId: string) {
         };
     }
 
-    const sourceItems: Transaction[] = queryMonthlyData.value
-        ? (currentMonthTransactionData.value?.items ?? [])
-        : currentPageTransactions.value;
-    const matched = sourceItems.find(item => item.id === transactionId);
-
-    editDialog.value?.open({
-        id: transactionId,
-        currentTransaction: matched
-    }).then(result => {
-        if (result && result.message) {
-            desktopPageStore.addToast(result.message);
-        }
-        reload(false, false);
-    }).catch(error => {
-        if (error) {
-            desktopPageStore.addErrorToast(error);
+    const overlayRes = openOverlay({
+        type: 'tx-edit',
+        title: '编辑交易',
+        state: {
+            transactionId
         }
     });
 
     return {
-        ui: 'native-dialog',
-        open: true,
+        ui: 'overlay',
+        overlayId: overlayRes.ok ? overlayRes.id : null,
+        open: !!overlayRes.ok,
         autoSubmitted: false,
         transactionId
     };
 }
+
+watch(() => transactionsStore.transactionListStateInvalid, (invalid) => {
+    if (invalid && !loading.value) {
+        reload(false, false);
+    }
+});
 
 /** 打开批量记账弹窗（前提是至少有一个可用账户；由用户在弹窗内填写多笔交易并手动提交） */
 function openBatchAddDialog() {

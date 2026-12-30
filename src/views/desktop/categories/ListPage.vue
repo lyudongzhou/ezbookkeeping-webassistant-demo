@@ -180,6 +180,7 @@ import { useCategoryListPageBase } from '@/views/base/categories/CategoryListPag
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+import { openOverlay } from '@/stores/overlay.ts';
 
 import type { NameValue } from '@/core/base.ts';
 import { CategoryType } from '@/core/category.ts';
@@ -511,8 +512,6 @@ function openAddCategoryDialog(preset: {
     activeCategoryType.value = targetType;
 
     let parentId = '0';
-    let parentColor: string | undefined = undefined;
-    let parentIcon: string | undefined = undefined;
 
     if (preset.parentCategoryName) {
         const keyword = preset.parentCategoryName.trim().toLowerCase();
@@ -521,33 +520,26 @@ function openAddCategoryDialog(preset: {
             || primaryList.find(item => !item.hidden && (item.name.toLowerCase().includes(keyword) || keyword.includes(item.name.toLowerCase())));
         if (matched) {
             parentId = matched.id;
-            parentColor = matched.color;
-            parentIcon = matched.icon;
         }
     }
 
     primaryCategoryId.value = parentId;
 
-    editDialog.value?.open({
-        parentId,
-        type: targetType,
-        color: parentColor,
-        icon: parentIcon,
-        name: preset.name,
-        comment: preset.comment
-    }).then(result => {
-        if (result && result.message) {
-            desktopPageStore.addToast(result.message);
-        }
-    }).catch(error => {
-        if (error) {
-            desktopPageStore.addErrorToast(error);
+    const overlayRes = openOverlay({
+        type: 'category-add',
+        title: '新增分类',
+        state: {
+            parentId,
+            type: targetType,
+            name: preset.name,
+            comment: preset.comment
         }
     });
 
     return {
-        ui: 'native-dialog',
-        open: true,
+        ui: 'overlay',
+        overlayId: overlayRes.ok ? overlayRes.id : null,
+        open: !!overlayRes.ok,
         autoSubmitted: false,
         prefilled: {
             type: preset.type || 'current',

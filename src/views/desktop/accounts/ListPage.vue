@@ -354,6 +354,7 @@ import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+import { openOverlay } from '@/stores/overlay.ts';
 
 import { DateRange, DateRangeScene, type LocalizedDateRange, type TimeRangeAndDateType } from '@/core/datetime.ts';
 import { AccountType, AccountCategory } from '@/core/account.ts';
@@ -851,28 +852,21 @@ function openAddAccountDialog(preset: {
     const targetCategory = resolveAccountCategoryType(preset.category) ?? activeAccountCategoryType.value;
     activeAccountCategoryType.value = targetCategory;
 
-    const balanceCents = typeof preset.balance === 'number' && !Number.isNaN(preset.balance)
-        ? String(Math.round(preset.balance * 100))
-        : undefined;
-
-    editDialog.value?.open({
-        category: targetCategory,
-        name: preset.name,
-        balance: balanceCents,
-        comment: preset.comment
-    }).then(result => {
-        if (result && result.message) {
-            desktopPageStore.addToast(result.message);
-        }
-    }).catch(error => {
-        if (error) {
-            desktopPageStore.addErrorToast(error);
+    const overlayRes = openOverlay({
+        type: 'account-add',
+        title: '新增账户',
+        state: {
+            category: targetCategory,
+            name: preset.name,
+            balance: preset.balance,
+            comment: preset.comment
         }
     });
 
     return {
-        ui: 'native-dialog',
-        open: true,
+        ui: 'overlay',
+        overlayId: overlayRes.ok ? overlayRes.id : null,
+        open: !!overlayRes.ok,
         autoSubmitted: false,
         prefilled: {
             name: preset.name || '',

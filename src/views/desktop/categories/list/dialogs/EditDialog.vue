@@ -1,7 +1,7 @@
 <template>
-    <v-dialog width="800" :persistent="loading || submitting || isCategoryModified" v-model="showState">
+    <dialog-shell :embedded="embedded" width="800" :persistent="loading || submitting || isCategoryModified" v-model="showState">
         <one-column-dialog-layout :disabled="loading || submitting" :loading="loading"
-                                  :title="tt(title)" :cancel-button-title="tt('Cancel')"
+                                  :title="tt(title)" :cancel-button-title="embedded ? '' : tt('Cancel')"
                                   @cancel="cancel">
             <template #content>
                 <v-form class="mt-2">
@@ -91,11 +91,12 @@
                 </v-tooltip>
             </template>
         </one-column-dialog-layout>
-    </v-dialog>
+    </dialog-shell>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
+import DialogShell from '@/components/desktop/overlay/DialogShell.vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useCategoryEditPageBase } from '@/views/base/categories/CategoryEditPageBase.ts';
@@ -116,6 +117,14 @@ import { generateRandomUUID } from '@/lib/misc.ts';
 interface TransactionCategoryEditResponse {
     message: string;
 }
+
+defineProps<{
+    embedded?: boolean;
+}>();
+
+const emit = defineEmits<{
+    (e: 'close'): void;
+}>();
 
 const { tt } = useI18n();
 const {
@@ -264,6 +273,12 @@ function cancel(): void {
     rejectFunc?.();
     showState.value = false;
 }
+
+watch(showState, (next, prev) => {
+    if (prev && !next) {
+        emit('close');
+    }
+});
 
 defineExpose({
     open

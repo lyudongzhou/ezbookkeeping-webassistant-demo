@@ -3,7 +3,7 @@
   "tag": "account-list",
   "title": "账户与资产管理",
   "path": "/account/list",
-  "description": "账户与资产管理页面：查看净资产、总资产、总负债及各分类账户列表，切换账户分类，打开新增账户弹窗并预填信息（不自动提交），以及打开指定账户的对账单。",
+  "description": "账户与资产管理页面，可查看净资产、总资产、总负债及各分类账户列表，切换账户分类、新增账户并预填信息，以及打开指定账户的对账单。",
   "exposes": [
     {
       "name": "switchAccountCategory",
@@ -40,7 +40,7 @@
     },
     {
       "name": "openAddAccountDialog",
-      "signature": "(preset: { name?: string; category?: \"cash\" | \"checking\" | \"savings\" | \"credit_card\" | \"virtual\" | \"debt\" | \"receivables\" | \"deposit\" | \"investment\"; balance?: number; comment?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { name: string; category: string; balance: null | number; comment: string } }",
+      "signature": "(preset: { name?: string; category?: \"cash\" | \"checking\" | \"savings\" | \"credit_card\" | \"virtual\" | \"debt\" | \"receivables\" | \"deposit\" | \"investment\"; balance?: number; comment?: string }) => { ui: string; overlayId: undefined | null | string; open: boolean; autoSubmitted: boolean; prefilled: { name: string; category: string; balance: null | number; comment: string } }",
       "description": "打开原生新增账户弹窗并预填账户信息（仅预填表单，绝不自动提交，由人工核对后点击保存） param preset 预填参数：name 账户名称（如 招商银行卡、微信零钱）；category 账户分类（cash / checking / savings / credit_card / virtual / debt / receivables / deposit / investment）；balance 初始余额（单位为元，如 1000 或 500.5）；comment 备注说明",
       "inputSchema": {
         "type": "object",
@@ -120,6 +120,6 @@
       ]
     }
   ],
-  "manifestHash": "6eab723174588911ba70773e698d1ee4938330b63aa1609ff5fb98ad40d2de80",
-  "_sig": "ed25519:ezbookkeeping-dev:LY/w3+nVVc8o4cmaZxeRBS422lHcDVYdHil3bafS/TRIdwTb7oi5hxBaHdn45GPv73+vm2twzDvDjlLg07qzCg=="
+  "manifestHash": "f413e772e3cc7214b5337aca24fa4223e1f0fa0a98984bfb944c589e4f114762",
+  "_sig": "ed25519:ezbookkeeping-dev:ZzYoO56YnhDKQ2Gvv5yq/V8okEBs0lSBYs6267KsR9UWxAv5jWbZzOqjrRl1W8t7IdcqnBiugGWCTFW65WaKAA=="
 }

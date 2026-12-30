@@ -3,11 +3,11 @@
   "tag": "transaction-list",
   "title": "交易账单与记账",
   "path": "/transaction/list",
-  "description": "交易账单与记账页面：可按时间、收支类型、分类、账户、标签和关键词筛选查看账单汇总与明细，并支持预填记账、批量记账、账单导入及编辑删除交易。",
+  "description": "交易账单与记账页面：可按时间、收支类型、分类、账户、标签、金额和关键词筛选账单，查看收支汇总与明细，并打开记账、批量记账、导入或编辑弹窗，也可快速自动记账。",
   "exposes": [
     {
       "name": "openAddTransactionDialog",
-      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; categoryName?: string; accountName?: string; destinationAccountName?: string; tagNames?: string[]; comment?: string; date?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; needsAccount: boolean; error: string; prefilled?: undefined } | { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: undefined | number; amountCents: undefined | number; categoryId: null | string; categoryMatched: boolean; accountId: null | string; accountMatched: boolean; destinationAccountId: null | string; tagIds: null | string; comment: string }; needsAccount?: undefined; error?: undefined }",
+      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; categoryName?: string; accountName?: string; destinationAccountName?: string; tagNames?: string[]; comment?: string; date?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; needsAccount: boolean; error: string; overlayId?: undefined; prefilled?: undefined } | { ui: string; overlayId: undefined | null | string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: undefined | number; amountCents: undefined | number; categoryId: null | string; categoryMatched: boolean; accountId: null | string; accountMatched: boolean; destinationAccountId: null | string; tagIds: null | string; comment: string }; needsAccount?: undefined; error?: undefined }",
       "description": "打开原生记账弹窗并预填交易参数（前提是至少有一个可用账户；仅预填表单，绝不自动提交，由人工核对后点击保存） param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 35 或 35.5）；categoryName 分类名称（如 餐饮、交通）；accountName 账户名称（如 微信、支付宝、现金）；destinationAccountName 转账目标账户名称（仅转账时填写）；tagNames 标签名称数组；comment 备注说明；date 交易日期时间（ISO 字符串如 2026-12-12 或 2026-12-12 12:30）",
       "inputSchema": {
         "type": "object",
@@ -63,7 +63,7 @@
     },
     {
       "name": "openEditTransactionDialog",
-      "signature": "(transactionId: string) => { ui: string; open: boolean; error: string; autoSubmitted?: undefined; transactionId?: undefined } | { ui: string; open: boolean; autoSubmitted: boolean; transactionId: string; error?: undefined }",
+      "signature": "(transactionId: string) => { ui: string; open: boolean; error: string; overlayId?: undefined; autoSubmitted?: undefined; transactionId?: undefined } | { ui: string; overlayId: undefined | null | string; open: boolean; autoSubmitted: boolean; transactionId: string; error?: undefined }",
       "description": "打开指定交易的原生编辑/删除弹窗，供用户核对修改或删除（绝不自动提交） param transactionId 交易 ID（可通过 filterTransactions 或 getTransactionsSummary 获取）",
       "inputSchema": {
         "type": "object",
@@ -289,6 +289,6 @@
       ]
     }
   ],
-  "manifestHash": "6eab723174588911ba70773e698d1ee4938330b63aa1609ff5fb98ad40d2de80",
-  "_sig": "ed25519:ezbookkeeping-dev:kt07wSTJ29A3150CQeiLx6lvMA/AIuKGV6LkShdmsCmri/mIKpESnZImW+AhFvwOxHH35D+xJm5D3MT+UOAwAQ=="
+  "manifestHash": "f413e772e3cc7214b5337aca24fa4223e1f0fa0a98984bfb944c589e4f114762",
+  "_sig": "ed25519:ezbookkeeping-dev:e7/08sKKNpY1qEC1PkX3wi5dM3n5/uf6FPt0etc9SNMOSmIL03nGim/uAHXOLc4mw+tUpZcb0NHtU1g9EctyCg=="
 }

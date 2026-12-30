@@ -1,7 +1,7 @@
 <template>
-    <v-dialog width="1000" :persistent="loading || submitting || isAccountModified" v-model="showState">
+    <dialog-shell :embedded="embedded" width="1000" :persistent="loading || submitting || isAccountModified" v-model="showState">
         <two-column-dialog-layout :disabled="loading || submitting" :loading="loading"
-                                  :title="tt(title)" :cancel-button-title="tt('Cancel')"
+                                  :title="tt(title)" :cancel-button-title="embedded ? '' : tt('Cancel')"
                                   @cancel="cancel">
             <template #content-left-column>
                 <div class="px-4">
@@ -209,13 +209,14 @@
                 </v-tooltip>
             </template>
         </two-column-dialog-layout>
-    </v-dialog>
+    </dialog-shell>
 
     <confirm-dialog ref="confirmDialog"/>
 </template>
 
 <script setup lang="ts">
 import ConfirmDialog from '@/components/desktop/ConfirmDialog.vue';
+import DialogShell from '@/components/desktop/overlay/DialogShell.vue';
 
 import { ref, computed, useTemplateRef, watch } from 'vue';
 
@@ -248,6 +249,14 @@ interface AccountEditResponse {
 }
 
 type ConfirmDialogType = InstanceType<typeof ConfirmDialog>;
+
+defineProps<{
+    embedded?: boolean;
+}>();
+
+const emit = defineEmits<{
+    (e: 'close'): void;
+}>();
 
 const { tt } = useI18n();
 const {
@@ -443,6 +452,12 @@ function cancel(): void {
 function onShowDateTimeError(error: string): void {
     desktopPageStore.addErrorToast(error);
 }
+
+watch(showState, (next, prev) => {
+    if (prev && !next) {
+        emit('close');
+    }
+});
 
 watch(() => account.value.type, (newValue) => {
     if (subAccounts.value.length < 1) {

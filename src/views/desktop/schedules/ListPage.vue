@@ -232,6 +232,7 @@ import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
 import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+import { openOverlay } from '@/stores/overlay.ts';
 
 import type { Year0BasedMonth } from '@/core/datetime.ts';
 import { TemplateType, ScheduledTransactionStatus } from '@/core/template.ts';
@@ -514,35 +515,20 @@ function openAddScheduleDialog(preset: {
     amount?: number;
     comment?: string;
 }) {
-    const typeMap: Record<string, number> = {
-        income: 2,
-        expense: 3,
-        transfer: 4
-    };
-    const resolvedType = preset.type ? typeMap[preset.type] : 3;
-    const amountCents = typeof preset.amount === 'number' && !Number.isNaN(preset.amount)
-        ? Math.round(preset.amount * 100)
-        : undefined;
-
-    editDialog.value?.open({
-        templateType: TemplateType.Schedule.type,
-        type: resolvedType,
-        amount: amountCents,
-        comment: preset.comment || ''
-    }).then(result => {
-        if (result && result.message) {
-            desktopPageStore.addToast(result.message);
-            reload();
-        }
-    }).catch(error => {
-        if (error && !error.processed) {
-            desktopPageStore.addErrorToast(error);
+    const overlayRes = openOverlay({
+        type: 'schedule-add',
+        title: '新增定期交易',
+        state: {
+            type: preset.type || 'expense',
+            amount: preset.amount,
+            comment: preset.comment || ''
         }
     });
 
     return {
-        ui: 'native-dialog',
-        open: true,
+        ui: 'overlay',
+        overlayId: overlayRes.ok ? overlayRes.id : null,
+        open: !!overlayRes.ok,
         autoSubmitted: false,
         prefilled: {
             type: preset.type || 'expense',

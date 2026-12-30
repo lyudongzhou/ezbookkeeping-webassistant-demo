@@ -1,17 +1,18 @@
 <template>
     <edit-dialog
         ref="editDialogRef"
-        :type="TransactionEditPageType.Transaction"
+        :type="dialogPageType"
         :embedded="true"
         @close="onDialogClose"
     />
 </template>
 
 <script setup lang="ts">
-import { onMounted, watch, useTemplateRef } from 'vue';
+import { computed, onMounted, watch, useTemplateRef } from 'vue';
 import EditDialog, { type TransactionEditOptions, type TransactionEditPatch } from '@/views/desktop/transactions/list/dialogs/EditDialog.vue';
 import { TransactionEditPageType } from '@/views/base/transactions/TransactionEditPageBase.ts';
 import { TransactionType } from '@/core/transaction.ts';
+import { TemplateType } from '@/core/template.ts';
 import { transactionTypeToCategoryType } from '@/lib/category.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
@@ -26,6 +27,17 @@ const props = defineProps<{
     overlayType: string;
     state: Record<string, unknown>;
 }>();
+
+const isTemplateMode = computed<boolean>(() =>
+    props.overlayType === 'template-add'
+    || props.overlayType === 'template-edit'
+    || props.overlayType === 'schedule-add'
+    || props.overlayType === 'schedule-edit'
+);
+
+const dialogPageType = computed<TransactionEditPageType>(() =>
+    isTemplateMode.value ? TransactionEditPageType.Template : TransactionEditPageType.Transaction
+);
 
 const editDialogRef = useTemplateRef<EditDialogType>('editDialogRef');
 const accountsStore = useAccountsStore();
@@ -137,12 +149,17 @@ async function openNativeForm(): Promise<void> {
 
     const txId = typeof props.state['transactionId'] === 'string' && props.state['transactionId']
         ? props.state['transactionId']
-        : undefined;
+        : (typeof props.state['templateId'] === 'string' && props.state['templateId'] ? props.state['templateId'] : undefined);
     const patch = buildPatchFromState(props.state);
     const hasPatchFields = Object.values(patch).some(v => v !== undefined);
 
+    const templateType = props.overlayType === 'schedule-add' || props.overlayType === 'schedule-edit'
+        ? TemplateType.Schedule.type
+        : (props.overlayType === 'template-add' || props.overlayType === 'template-edit' ? TemplateType.Normal.type : undefined);
+
     const options: TransactionEditOptions = {
         id: txId,
+        templateType,
         initialMode: props.overlayType === 'tx-detail' ? 'view' : 'edit',
         type: patch.type,
         time: patch.time,

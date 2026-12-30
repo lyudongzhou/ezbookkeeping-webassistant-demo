@@ -1,7 +1,20 @@
 import { reactive, ref, markRaw, type Component } from 'vue';
 import { apiBus } from '@webassistant/wc-runtime-core';
 
-export type OverlayType = 'tx-detail' | 'tx-add' | 'tx-edit' | 'tx-delete' | (string & {});
+export type OverlayType =
+    | 'tx-detail'
+    | 'tx-add'
+    | 'tx-edit'
+    | 'tx-delete'
+    | 'account-add'
+    | 'account-edit'
+    | 'category-add'
+    | 'category-edit'
+    | 'template-add'
+    | 'template-edit'
+    | 'schedule-add'
+    | 'schedule-edit'
+    | (string & {});
 
 export interface OverlayInstance {
     id: string;
@@ -46,9 +59,17 @@ let idSeq = 1;
 
 const DEFAULT_TITLES: Record<string, string> = {
     'tx-detail': '交易详情',
-    'tx-add': '快速新增交易',
+    'tx-add': '新增交易',
     'tx-edit': '编辑交易',
-    'tx-delete': '确认删除交易'
+    'tx-delete': '确认删除交易',
+    'account-add': '新增账户',
+    'account-edit': '编辑账户',
+    'category-add': '新增分类',
+    'category-edit': '编辑分类',
+    'template-add': '新增交易模板',
+    'template-edit': '编辑交易模板',
+    'schedule-add': '新增定期交易',
+    'schedule-edit': '编辑定期交易'
 };
 
 function sanitizeStateForReport(state: Record<string, unknown>): Record<string, unknown> {
@@ -133,7 +154,7 @@ export function openOverlay(options: OpenOverlayOptions) {
         };
     }
 
-    const width = options.width ?? (type === 'tx-delete' ? 420 : 920);
+    const width = options.width ?? (type === 'tx-delete' ? 420 : type.startsWith('category-') ? 760 : 920);
     const pos = computeInitialPosition(overlays.length, width);
     const id = options.id || `ov-${type}-${Date.now().toString(36)}-${idSeq++}`;
 

@@ -41,21 +41,22 @@
       "params": [],
       "props": [],
       "events": [],
-      "description": "交易账单与记账页面：可按时间、收支类型、分类、账户、标签和关键词筛选查看账单汇总与明细，并支持预填记账、批量记账、账单导入及编辑删除交易。",
+      "description": "交易账单与记账页面：可按时间、收支类型、分类、账户、标签、金额和关键词筛选账单，查看收支汇总与明细，并打开记账、批量记账、导入或编辑弹窗，也可快速自动记账。",
       "keywords": [
         "交易账单",
         "记账",
+        "收支明细",
         "筛选账单",
-        "收支统计",
         "批量记账",
         "账单导入",
-        "分类账户标签"
+        "收支汇总",
+        "快速记账"
       ],
       "exampleQueries": [
         "帮我看看这个月的支出明细",
         "筛选一下最近7天餐饮分类的账单",
-        "打开记账弹窗，预填一笔35元的餐饮支出",
-        "把筛选条件重置一下，看看本月汇总"
+        "记一笔35元的餐饮支出，用微信支付",
+        "打开批量记账弹窗导入账单"
       ],
       "exposeNames": [
         "openAddTransactionDialog",
@@ -143,21 +144,20 @@
       "params": [],
       "props": [],
       "events": [],
-      "description": "账户与资产管理页面：查看净资产、总资产、总负债及各分类账户列表，切换账户分类，打开新增账户弹窗并预填信息（不自动提交），以及打开指定账户的对账单。",
+      "description": "账户与资产管理页面，可查看净资产、总资产、总负债及各分类账户列表，切换账户分类、新增账户并预填信息，以及打开指定账户的对账单。",
       "keywords": [
         "账户管理",
         "资产管理",
         "净资产",
-        "总资产",
-        "总负债",
+        "账户分类",
         "新增账户",
         "对账单",
-        "账户分类"
+        "余额"
       ],
       "exampleQueries": [
-        "帮我看看我的净资产和总资产有多少",
-        "切换到信用卡账户分类看看有哪些账户",
-        "新增一个招商银行卡账户，初始余额1000元",
+        "帮我看看我的净资产和总负债是多少",
+        "切换到信用卡账户分类看看有哪些卡",
+        "新增一个招商银行卡账户，余额1000元",
         "打开微信账户的对账单"
       ],
       "exposeNames": [
@@ -176,7 +176,7 @@
       "params": [],
       "props": [],
       "events": [],
-      "description": "交易分类管理页面，可切换支出、收入、转账分类视图，查看一级与二级分类，并打开新增分类弹窗预填名称和备注后由人工确认保存。",
+      "description": "交易分类管理页面，可切换支出、收入、转账分类视图，查看一级与二级分类，并打开新增分类弹窗预填名称和备注。",
       "keywords": [
         "交易分类",
         "分类管理",
@@ -187,10 +187,10 @@
         "二级分类"
       ],
       "exampleQueries": [
-        "帮我打开交易分类管理页面",
-        "切换到支出分类看看有哪些二级分类",
+        "帮我看看我的支出分类都有哪些",
+        "切换到收入分类视图",
         "在食品酒水下新增一个咖啡奶茶分类",
-        "查看我所有的收入分类和转账分类"
+        "打开新增分类弹窗，预填名称和备注"
       ],
       "exposeNames": [
         "switchCategoryView",
@@ -236,7 +236,7 @@
       "params": [],
       "props": [],
       "events": [],
-      "description": "交易模板管理页面：查看常用记账模板列表，并可打开新增交易模板弹窗预填收支类型、金额和备注，由人工确认后保存。",
+      "description": "交易模板管理页面，用于查看常用记账模板，并可打开新增交易模板弹窗预填收支类型、金额和备注，由人工确认后保存。",
       "keywords": [
         "交易模板",
         "记账模板",
@@ -248,9 +248,9 @@
       ],
       "exampleQueries": [
         "帮我看看现在有哪些交易模板",
-        "打开新增交易模板弹窗，预填一笔 25 元的支出",
-        "我想新增一个收入模板，备注写工资",
-        "列出所有已保存的记账模板摘要"
+        "打开新增交易模板弹窗，预填支出 25 元，备注午餐",
+        "我想新增一个常用的记账模板",
+        "查看交易模板列表和金额"
       ],
       "exposeNames": [
         "openAddTemplateDialog",
@@ -266,21 +266,21 @@
       "params": [],
       "props": [],
       "events": [],
-      "description": "查看和管理已配置的定期/周期性自动记账任务，并可打开新增定期交易弹窗预填收支类型、金额和备注。",
+      "description": "定期交易管理页面，用于查看已配置的周期性自动记账任务，并可打开新增定期交易弹窗预填收支类型、金额和备注，由用户手动设置周期后保存。",
       "keywords": [
         "定期交易",
         "周期性记账",
         "自动记账",
-        "定期交易管理",
+        "定期转账",
         "新增定期交易",
-        "房租",
-        "宽带费"
+        "定期交易列表",
+        "房租自动扣款"
       ],
       "exampleQueries": [
         "帮我看看现在有哪些定期交易",
-        "新增一个每月房租的定期支出",
-        "打开新增定期交易弹窗，预填支出3000元房租",
-        "查一下定期交易的金额和扣款日"
+        "新增一个每月3000元的房租定期支出",
+        "打开新增定期交易弹窗，预填一笔收入",
+        "查看定期交易的执行周期和扣款日"
       ],
       "exposeNames": [
         "openAddScheduleDialog",
@@ -348,7 +348,7 @@
       },
       {
         "name": "openOverlay",
-        "signature": "(params: { type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | string & {}; title?: string; state?: Record<string, unknown>; id?: string }) => { ok: boolean; error: string; reused?: undefined; id?: undefined; type?: undefined; title?: undefined; focusId?: undefined; autoSubmitted?: undefined } | { ok: boolean; reused: boolean; id: string; type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | string & {}; title: string; focusId: string; autoSubmitted: boolean; error?: undefined }",
+        "signature": "(params: { type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | \"account-add\" | \"account-edit\" | \"category-add\" | \"category-edit\" | \"template-add\" | \"template-edit\" | \"schedule-add\" | \"schedule-edit\" | string & {}; title?: string; state?: Record<string, unknown>; id?: string }) => { ok: boolean; error: string; reused?: undefined; id?: undefined; type?: undefined; title?: undefined; focusId?: undefined; autoSubmitted?: undefined } | { ok: boolean; reused: boolean; id: string; type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | \"account-add\" | \"account-edit\" | \"category-add\" | \"category-edit\" | \"template-add\" | \"template-edit\" | \"schedule-add\" | \"schedule-edit\" | string & {}; title: string; focusId: string; autoSubmitted: boolean; error?: undefined }",
         "description": "打开全局业务浮层（支持交易详情 tx-detail、新增交易 tx-add、编辑交易 tx-edit、删除交易确认 tx-delete），仅展示或预填表单，由用户在浮层中确认保存或删除 param params 浮层参数：type 浮层类型（tx-detail / tx-add / tx-edit / tx-delete）；title 可选标题；state 业务参数（如 transactionId、type、amount、categoryName、accountName、destinationAccountName、tagNames、comment、date）",
         "inputSchema": {
           "type": "object",
@@ -382,6 +382,54 @@
                         "tx-delete"
                       ]
                     },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "account-add"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "account-edit"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "category-add"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "category-edit"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "template-add"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "template-edit"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "schedule-add"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "schedule-edit"
+                      ]
+                    },
                     {}
                   ]
                 },
@@ -413,7 +461,7 @@
       },
       {
         "name": "updateOverlay",
-        "signature": "(params: { id?: string; patch: Record<string, unknown>; title?: string }) => { ok: boolean; error: string; id?: undefined; type?: undefined; title?: undefined; state?: undefined; autoSubmitted?: undefined } | { ok: boolean; id: string; type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | string & {}; title: string; state: Record<string, unknown>; autoSubmitted: boolean; error?: undefined }",
+        "signature": "(params: { id?: string; patch: Record<string, unknown>; title?: string }) => { ok: boolean; error: string; id?: undefined; type?: undefined; title?: undefined; state?: undefined; autoSubmitted?: undefined } | { ok: boolean; id: string; type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | \"account-add\" | \"account-edit\" | \"category-add\" | \"category-edit\" | \"template-add\" | \"template-edit\" | \"schedule-add\" | \"schedule-edit\" | string & {}; title: string; state: Record<string, unknown>; autoSubmitted: boolean; error?: undefined }",
         "description": "增量更新当前焦点浮层（或指定 ID 浮层）的表单内容，适合连续对话微调字段而无需重开浮层 param params 更新参数：id 可选浮层 ID（不传或传 focus 则更新当前焦点浮层）；patch 要合并更新的字段（如 amount、categoryName、accountName、comment、date）；title 可选新标题",
         "inputSchema": {
           "type": "object",
@@ -468,7 +516,7 @@
       },
       {
         "name": "listOverlays",
-        "signature": "() => { currentFocus: null | string; overlayCount: number; overlays: { id: string; type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | string & {}; title: string; minimized: boolean; maximized: boolean; focused: boolean; state: Record<string, unknown> }[] }",
+        "signature": "() => { currentFocus: null | string; overlayCount: number; overlays: { id: string; type: \"tx-detail\" | \"tx-add\" | \"tx-edit\" | \"tx-delete\" | \"account-add\" | \"account-edit\" | \"category-add\" | \"category-edit\" | \"template-add\" | \"template-edit\" | \"schedule-add\" | \"schedule-edit\" | string & {}; title: string; minimized: boolean; maximized: boolean; focused: boolean; state: Record<string, unknown> }[] }",
         "description": "获取当前屏幕上所有已打开的全局浮层清单与当前焦点 ID（active-mcp-tree）",
         "inputSchema": {
           "type": "object",
@@ -512,9 +560,9 @@
   "rules": [
     {
       "name": "domain",
-      "instructions": "# ezBookkeeping 记账业务规则\n\n## 1. 方法执行策略（严格遵守 Manifest 声明的策略标签）\n- **`read`（只读）**：查询、筛选、切图、汇率换算等无副作用操作，可直接调用。\n- **`auto`（自动）**：仅当方法声明为 `auto`（例如 `quickAddTransaction`）且用户明确要求“直接记账 / 自动入账 / 批量记多笔”时，允许直接执行并连续批量调用，完成后汇总入账明细。\n- **`confirm`（需确认）**：涉及打开预填弹窗、编辑/删除弹窗或输入行的方法（如 `openAddTransactionDialog`、`openEditTransactionDialog`、`openAddAccountDialog`、`openAddCategoryDialog`、`prepareAddTag`、`openAddTemplateDialog`、`openAddScheduleDialog`），**绝不宣称已提交保存或已删除**，调用后必须提示用户在页面上核对并点击保存/确认。\n\n## 2. 记账前提条件（必须至少有一个账户）\n- 新建交易、批量记账或导入账单的前提是用户**至少已经创建了一个可用账户**。\n- 当调用记账方法返回 `needsAccount: true`（或 `getAvailableOptions()` 返回的 `accounts` 为空）时，**不要重复打开记账弹窗**；应立即告知用户“记账前需要先创建一个账户”，并主动跳转到 `/account/list`（`account-list`）调用 `openAddAccountDialog` 帮用户预填第一个账户（例如根据用户提到的支付方式预填“微信”“支付宝”“现金”或“银行卡”），待用户保存账户后再继续记账。\n\n## 3. 金额与货币规范\n- 所有金额参数（`amount`、`balance`、`minAmount`、`maxAmount`）单位均为**元**（如 `35`、`128.5`、`1000`），页面内部会自动换算为 ezBookkeeping 底层存储单位（分）。不要自行乘以 100。\n\n## 4. 交易类型区分\n- `expense`：日常支出（如吃饭、打车、购物、水电费），默认类型。\n- `income`：收入（如工资、奖金、报销、理财收益）。\n- `transfer`：账户间转账（如从银行卡转到微信零钱），需尽量同时传入 `accountName`（转出账户）和 `destinationAccountName`（转入账户）。\n\n## 5. 账户与分类名称匹配\n- 若不确定用户已创建的账户或分类名称，可先调用 `getAvailableOptions()`、`getAccountsSummary()`、`getCategoriesSummary()` 或 `getTagsSummary()` 获取真实名称清单，再进行精准筛选或预填。\n- 若弹窗返回的 `accountMatched` 或 `categoryMatched` 为 `false`，请在回复中温和提醒用户在弹窗内手动补选对应账户或分类。\n\n## 6. 页面路由与场景分工\n- **财务总览**（`/`，`overview-home`）：查询今日/本周/本月/上月/本年收支总额。\n- **交易账单与记账**（`/transaction/list`，`transaction-list`）：快速自动记账（`quickAddTransaction`）、预填弹窗记账（`openAddTransactionDialog`）、批量记账、账单导入，以及按时间/类型/分类/账户/金额区间/关键词筛选账单。\n- **统计与图表**（`/statistics/transaction`，`statistics-transaction`）：分类占比饼图、月度收支趋势、资产趋势与汇总解读。\n- **洞察探索**（`/insights/explorer`，`insights-explorer`）：自定义多维交易查询、在查询条件/数据表/图表视图间切换、加载已保存探索与读取筛选结果摘要。\n- **账户与资产**（`/account/list`，`account-list`）：查看净资产/总资产/总负债、新增账户、打开账户对账单。\n- **交易分类**（`/category/list`，`category-list`）：查看或新增支出/收入/转账的一级/二级分类。\n- **交易标签**（`/tag/list`，`tag-list`）：查看标签分组与标签，预填新增标签或标签分组。\n- **交易模板**（`/template/list`，`template-list`）：查看常用记账模板，预填新增模板。\n- **定期交易**（`/schedule/list`，`schedule-list`）：查看周期性自动记账任务，预填新增定期交易（如房租、订阅费）。\n- **汇率查询**（`/exchange_rate`，`exchange-rates`）：查询最新汇率并进行外币金额换算。\n- **全局外观切换**：在任意页面可直接调用全局方法 `setTheme(\"dark\" | \"light\" | \"auto\")` 切换暗黑/浅色模式。\n\n## 7. 全局浮层（OverlayHost）工作流（优先用于交易详情、编辑、删除与微调）\n- 系统已在全局外壳暴露 4 个跨页面通用方法：`openOverlay`、`updateOverlay`、`closeOverlay`、`listOverlays`，可在任意页面调用，无需强行跳转到账单页再弹出厚重的传统大表单：\n  - **查看单笔交易详情**：`openOverlay({ type: \"tx-detail\", title: \"交易详情\", state: { transactionId } })`\n  - **修改交易（直接进入编辑态并预填变更 Diff）**：`openOverlay({ type: \"tx-edit\", title: \"编辑交易\", state: { transactionId, amount?, categoryName?, accountName?, tagNames?, comment?, date? } })`\n  - **删除交易确认**：`openOverlay({ type: \"tx-delete\", title: \"确认删除交易\", state: { transactionId } })`\n  - **轻量化新增交易**：`openOverlay({ type: \"tx-add\", title: \"快速新增交易\", state: { type, amount, categoryName, accountName, comment, date } })`\n- **连续对话微调**：用户如果对当前打开的浮层说“把金额再改成 40”或“备注加上同事聚餐”，直接调用 `updateOverlay({ patch: { amount: 40, comment: \"同事聚餐\" } })` 实时更新当前焦点浮层（`active-mcp-tree` 会实时上报 `currentFocus` 与 `overlays` 清单），无需关闭重开。\n- `openOverlay` 与 `updateOverlay` 属于 `confirm` 策略，绝不宣称已保存或已删除，调用后请提示用户在浮层中核对并点击确认按钮。"
+      "instructions": "# ezBookkeeping 记账业务规则\n\n## 1. 方法执行策略（严格遵守 Manifest 声明的策略标签）\n- **`read`（只读）**：查询、筛选、切图、汇率换算等无副作用操作，可直接调用。\n- **`auto`（自动）**：仅当方法声明为 `auto`（例如 `quickAddTransaction`）且用户明确要求“直接记账 / 自动入账 / 批量记多笔”时，允许直接执行并连续批量调用，完成后汇总入账明细。\n- **`confirm`（需确认）**：涉及打开预填弹窗、编辑/删除弹窗或输入行的方法（如 `openAddTransactionDialog`、`openEditTransactionDialog`、`openAddAccountDialog`、`openAddCategoryDialog`、`prepareAddTag`、`openAddTemplateDialog`、`openAddScheduleDialog`），**绝不宣称已提交保存或已删除**，调用后必须提示用户在页面上核对并点击保存/确认。\n\n## 2. 记账前提条件（必须至少有一个账户）\n- 新建交易、批量记账或导入账单的前提是用户**至少已经创建了一个可用账户**。\n- 当调用记账方法返回 `needsAccount: true`（或 `getAvailableOptions()` 返回的 `accounts` 为空）时，**不要重复打开记账弹窗**；应立即告知用户“记账前需要先创建一个账户”，并主动跳转到 `/account/list`（`account-list`）调用 `openAddAccountDialog` 帮用户预填第一个账户（例如根据用户提到的支付方式预填“微信”“支付宝”“现金”或“银行卡”），待用户保存账户后再继续记账。\n\n## 3. 金额与货币规范\n- 所有金额参数（`amount`、`balance`、`minAmount`、`maxAmount`）单位均为**元**（如 `35`、`128.5`、`1000`），页面内部会自动换算为 ezBookkeeping 底层存储单位（分）。不要自行乘以 100。\n\n## 4. 交易类型区分\n- `expense`：日常支出（如吃饭、打车、购物、水电费），默认类型。\n- `income`：收入（如工资、奖金、报销、理财收益）。\n- `transfer`：账户间转账（如从银行卡转到微信零钱），需尽量同时传入 `accountName`（转出账户）和 `destinationAccountName`（转入账户）。\n\n## 5. 账户与分类名称匹配\n- 若不确定用户已创建的账户或分类名称，可先调用 `getAvailableOptions()`、`getAccountsSummary()`、`getCategoriesSummary()` 或 `getTagsSummary()` 获取真实名称清单，再进行精准筛选或预填。\n- 若弹窗返回的 `accountMatched` 或 `categoryMatched` 为 `false`，请在回复中温和提醒用户在弹窗内手动补选对应账户或分类。\n\n## 6. 页面路由与场景分工\n- **财务总览**（`/`，`overview-home`）：查询今日/本周/本月/上月/本年收支总额。\n- **交易账单与记账**（`/transaction/list`，`transaction-list`）：快速自动记账（`quickAddTransaction`）、预填弹窗记账（`openAddTransactionDialog`）、批量记账、账单导入，以及按时间/类型/分类/账户/金额区间/关键词筛选账单。\n- **统计与图表**（`/statistics/transaction`，`statistics-transaction`）：分类占比饼图、月度收支趋势、资产趋势与汇总解读。\n- **洞察探索**（`/insights/explorer`，`insights-explorer`）：自定义多维交易查询、在查询条件/数据表/图表视图间切换、加载已保存探索与读取筛选结果摘要。\n- **账户与资产**（`/account/list`，`account-list`）：查看净资产/总资产/总负债、新增账户、打开账户对账单。\n- **交易分类**（`/category/list`，`category-list`）：查看或新增支出/收入/转账的一级/二级分类。\n- **交易标签**（`/tag/list`，`tag-list`）：查看标签分组与标签，预填新增标签或标签分组。\n- **交易模板**（`/template/list`，`template-list`）：查看常用记账模板，预填新增模板。\n- **定期交易**（`/schedule/list`，`schedule-list`）：查看周期性自动记账任务，预填新增定期交易（如房租、订阅费）。\n- **汇率查询**（`/exchange_rate`，`exchange-rates`）：查询最新汇率并进行外币金额换算。\n- **全局外观切换**：在任意页面可直接调用全局方法 `setTheme(\"dark\" | \"light\" | \"auto\")` 切换暗黑/浅色模式。\n\n## 7. 全局浮层（OverlayHost）工作流（统一承载所有业务表单）\n- 系统已在全局外壳暴露 4 个跨页面通用方法：`openOverlay`、`updateOverlay`、`closeOverlay`、`listOverlays`，全部复用原生表单组件并在全局可拖拽/最小化/多焦点浮层中打开：\n  - **新增/查看/编辑/删除交易**：`tx-add` / `tx-detail` / `tx-edit` / `tx-delete`（`state` 支持 `transactionId`、`type`、`amount`、`categoryName`、`accountName`、`destinationAccountName`、`tagNames`、`comment`、`date`）\n  - **新增/编辑账户**：`account-add` / `account-edit`（`state` 支持 `name`、`category`、`balance`、`comment`）\n  - **新增/编辑分类**：`category-add` / `category-edit`（`state` 支持 `type`、`name`、`parentId`、`comment`）\n  - **新增/编辑模板与定期交易**：`template-add` / `template-edit` / `schedule-add` / `schedule-edit`\n- **连续对话微调**：用户如果对当前打开的浮层说“把金额再改成 40”或“备注加上同事聚餐”，直接调用 `updateOverlay({ patch: { amount: 40, comment: \"同事聚餐\" } })` 实时更新当前焦点浮层（`active-mcp-tree` 会实时上报 `currentFocus` 与 `overlays` 清单），无需关闭重开。\n- `openOverlay` 与 `updateOverlay` 属于 `confirm` 策略，绝不宣称已保存或已删除，调用后请提示用户在浮层中核对并点击确认按钮。"
     }
   ],
   "chunkDir": "pages",
-  "_sig": "ed25519:ezbookkeeping-dev:IordeLB0i2LPw7GATsv/Fcv1pHLEZeRNeEGm0zMFMUSgQxurFli/YrjjyeoF9/FV/2j3KwDfM4VYxbJ2mH8VAA=="
+  "_sig": "ed25519:ezbookkeeping-dev:wW0xcTUNCiad+hi3EGty4vd3+tswWrYdJBlU178+FOTuwf7/Ys5pbQ+xd6PRJzRsJPjq2kIFMfUZyXuUR+O6Dw=="
 }

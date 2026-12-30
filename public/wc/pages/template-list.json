@@ -3,11 +3,11 @@
   "tag": "template-list",
   "title": "交易模板管理",
   "path": "/template/list",
-  "description": "交易模板管理页面：查看常用记账模板列表，并可打开新增交易模板弹窗预填收支类型、金额和备注，由人工确认后保存。",
+  "description": "交易模板管理页面，用于查看常用记账模板，并可打开新增交易模板弹窗预填收支类型、金额和备注，由人工确认后保存。",
   "exposes": [
     {
       "name": "openAddTemplateDialog",
-      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; comment?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: null | number; comment: string } }",
+      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; comment?: string }) => { ui: string; overlayId: undefined | null | string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: null | number; comment: string } }",
       "description": "打开原生新增交易模板弹窗并预填参数（仅预填表单，绝不自动提交，由人工核对后点击保存） param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 25）；comment 备注说明",
       "inputSchema": {
         "type": "object",
@@ -56,6 +56,6 @@
       ]
     }
   ],
-  "manifestHash": "6eab723174588911ba70773e698d1ee4938330b63aa1609ff5fb98ad40d2de80",
-  "_sig": "ed25519:ezbookkeeping-dev:OY3jvipkXMNx/GNeJ3w/nhBVV3DA3e7LBU1KOL6uirSXNiF//gKSeb1LHMLgHXdtNiA5gtSwJCYWcrQIR/6NBA=="
+  "manifestHash": "f413e772e3cc7214b5337aca24fa4223e1f0fa0a98984bfb944c589e4f114762",
+  "_sig": "ed25519:ezbookkeeping-dev:W/DqOna4UyuhVMzWPyYbI4R7B0DSvJgw3dU/0fUyO2RVzVzdLLXk+HGG0fUxBmB0Ct5VCCnVag+e+HgX+/CiBA=="
 }

@@ -3,11 +3,11 @@
   "tag": "schedule-list",
   "title": "定期交易管理",
   "path": "/schedule/list",
-  "description": "查看和管理已配置的定期/周期性自动记账任务，并可打开新增定期交易弹窗预填收支类型、金额和备注。",
+  "description": "定期交易管理页面，用于查看已配置的周期性自动记账任务，并可打开新增定期交易弹窗预填收支类型、金额和备注，由用户手动设置周期后保存。",
   "exposes": [
     {
       "name": "openAddScheduleDialog",
-      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; comment?: string }) => { ui: string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: null | number; comment: string } }",
+      "signature": "(preset: { type?: \"expense\" | \"income\" | \"transfer\"; amount?: number; comment?: string }) => { ui: string; overlayId: undefined | null | string; open: boolean; autoSubmitted: boolean; prefilled: { type: \"expense\" | \"income\" | \"transfer\"; amount: null | number; comment: string } }",
       "description": "打开原生新增定期交易弹窗并预填参数（仅预填表单，绝不自动提交，由人工核对频率和账户后点击保存） param preset 预填参数：type 交易类型（expense 支出 / income 收入 / transfer 转账）；amount 金额（单位为元，如 3000）；comment 备注说明（如 房租、宽带费）",
       "inputSchema": {
         "type": "object",
@@ -56,6 +56,6 @@
       ]
     }
   ],
-  "manifestHash": "6eab723174588911ba70773e698d1ee4938330b63aa1609ff5fb98ad40d2de80",
-  "_sig": "ed25519:ezbookkeeping-dev:BjBIiRdNu87AihFLcXcx4aevCpAs8HIl32SWhr7jwc5x7hv7qTebbdL5kejYu4DW0i4g8E/PVJ0rPxqbuf+BBQ=="
+  "manifestHash": "f413e772e3cc7214b5337aca24fa4223e1f0fa0a98984bfb944c589e4f114762",
+  "_sig": "ed25519:ezbookkeeping-dev:WwbZequx3WPLentCIAg/zgLx1PeVczzrK/eFjuOqtcvJRs+STJyOgTmSSFptjaRroNSsvTxnCEen3uczK90bCw=="
 }
